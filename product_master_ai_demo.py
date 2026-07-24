@@ -68,10 +68,8 @@ ENDPOINT_CHAT = os.getenv(
     "OCI_GENAI_ENDPOINT",
     "https://inference.generativeai.us-chicago-1.oci.oraclecloud.com",
 )
-ENDPOINT_EMBED = os.getenv(
-    "OCI_GENAI_EMBED_ENDPOINT",
-    "https://inference.generativeai.ap-osaka-1.oci.oraclecloud.com",
-)
+# Use one configured GenAI endpoint for chat and embeddings.
+ENDPOINT_EMBED = ENDPOINT_CHAT
 CHAT_MODEL_ID = os.getenv("OCI_CHAT_MODEL_ID", "xai.grok-4.3")
 GENAI_MAX_TOKENS = int(os.getenv("OCI_GENAI_MAX_TOKENS", "16000"))
 OCI_AUTH_TYPE = os.getenv("OCI_AUTH_TYPE", "API_KEY").strip().upper()
@@ -1948,7 +1946,6 @@ def get_db() -> Any:
 
 
 ENDPOINT_CHAT_DEFAULT = ENDPOINT_CHAT or "https://inference.generativeai.us-chicago-1.oci.oraclecloud.com"
-ENDPOINT_CHAT_OSAKA = os.getenv("OCI_GENAI_OSAKA_ENDPOINT", "https://inference.generativeai.ap-osaka-1.oci.oraclecloud.com")
 FIELD_CACHE: dict[str, Any] = {"expires_at": 0.0, "fields": None, "status": None}
 FIELD_CACHE_LOCK = threading.Lock()
 FIELD_PRELOAD_STATE: dict[str, Any] = {
@@ -1987,7 +1984,7 @@ GENAI_MODEL_OPTIONS = [
         "key": "gpt-5-5",
         "label": "GPT 5.5",
         "model_id": "openai.gpt-5.5",
-        "endpoint": ENDPOINT_CHAT_OSAKA,
+        "endpoint": ENDPOINT_CHAT_DEFAULT,
         "max_tokens_param": "max_completion_tokens",
         "supports_temperature": False,
         "default": False,
