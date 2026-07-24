@@ -147,6 +147,26 @@ PY
 
 `登録件数: 20` と表示されれば成功です。`02_seed_product_master_field_dict.sql` は `MERGE` を使うため、項目辞書を最新化したいときも再実行できます。
 
+## ネットワーク設定
+
+VMのOSファイアウォールでTCP 5011を許可します。
+
+```bash
+sudo firewall-cmd --zone=public --permanent --add-port=5011/tcp
+sudo firewall-cmd --reload
+sudo firewall-cmd --list-ports
+```
+
+OCIのVCN Security ListまたはNSGにも、TCP/5011への受信ルールを追加してください。検証時は送信元を自分のグローバルIPに限定することを推奨します。
+
+待受確認:
+
+```bash
+sudo ss -lntp | grep 5011
+```
+
+`0.0.0.0:5011` が表示されれば、外部からの接続を受け付ける状態です。
+
 ## 起動
 
 VM上では、venvを有効化せずに次の1行で起動できます。
@@ -177,26 +197,6 @@ curl -sG --data-urlencode 'jan=4549995677539' \
 - `samples/supplier_wholesale_products.xlsx`: 卸売仕入先の商品データ（13列・5件）
 
 アプリの「仕入先データのマッピング自動提案」を開き、`Excel/CSVを選択` からどちらかのファイルをアップロードしてください。列名と値のサンプルをもとに、標準商品マスタ項目へのマッピング候補が表示されます。
-
-## ネットワーク設定
-
-VMのOSファイアウォールでTCP 5011を許可します。
-
-```bash
-sudo firewall-cmd --zone=public --permanent --add-port=5011/tcp
-sudo firewall-cmd --reload
-sudo firewall-cmd --list-ports
-```
-
-OCIのVCN Security ListまたはNSGにも、TCP/5011への受信ルールを追加してください。検証時は送信元を自分のグローバルIPに限定することを推奨します。
-
-待受確認:
-
-```bash
-sudo ss -lntp | grep 5011
-```
-
-`0.0.0.0:5011` が表示されれば、外部からの接続を受け付ける状態です。
 
 ## 確認とトラブルシューティング
 
