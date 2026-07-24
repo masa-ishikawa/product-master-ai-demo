@@ -77,11 +77,15 @@ GENAI_MAX_TOKENS = int(os.getenv("OCI_GENAI_MAX_TOKENS", "16000"))
 OCI_AUTH_TYPE = os.getenv("OCI_AUTH_TYPE", "API_KEY").strip().upper()
 OCI_AUTH_PROFILE = os.getenv("OCI_CONFIG_PROFILE", "DEFAULT").strip()
 OCI_AUTH_FILE_LOCATION = os.path.expanduser(os.getenv("OCI_CONFIG_FILE", "~/.oci/config"))
-OCI_CHAT_AUTH = {
-    "auth_type": OCI_AUTH_TYPE,
-    "auth_profile": OCI_AUTH_PROFILE,
-    "auth_file_location": OCI_AUTH_FILE_LOCATION,
-}
+# Keep the API-key path identical to the original demo. Passing an explicit
+# config path/profile through langchain-oci can fail even when they point to
+# the default OCI configuration. Instance/resource principals need the
+# explicit auth type and do not read ~/.oci/config.
+OCI_CHAT_AUTH = (
+    {"auth_type": "API_KEY"}
+    if OCI_AUTH_TYPE == "API_KEY"
+    else {"auth_type": OCI_AUTH_TYPE}
+)
 
 
 def oci_sdk_auth_kwargs() -> dict[str, Any]:
