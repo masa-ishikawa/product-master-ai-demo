@@ -10,6 +10,7 @@ JANコードを使った公開情報検索・OCI Generative AIによる商品情
 - `templates/`: 画面テンプレート
 - `requirements.txt`: Python依存ライブラリ
 - `config.env.example`: VM固有の設定テンプレート
+- `samples/`: 仕入先データのマッピング自動提案用Excelサンプル
 
 ## Oracle Linux VMへの導入
 
@@ -142,13 +143,11 @@ PY
 
 ## 起動
 
+VM上では、venvを有効化せずに次の1行で起動できます。
+
 ```bash
 cd ~/product-master-ai-demo
-source venv/bin/activate
-set -a
-source config.env
-set +a
-python3 product_master_ai_demo.py
+set -a && source config.env && set +a && venv/bin/python product_master_ai_demo.py
 ```
 
 起動後は `http://<VMのPublic IP>:5011/` を開きます。JAN `4549995677539` で動作確認できます。
@@ -157,6 +156,15 @@ python3 product_master_ai_demo.py
 curl -sG --data-urlencode 'jan=4549995677539' \
   http://localhost:5011/api/product-search/enrich | python3 -m json.tool
 ```
+
+## 仕入先データのマッピング自動提案用サンプル
+
+以下のサンプルExcelをリポジトリに含めています。GitHub画面から個別にダウンロードするか、リポジトリをcloneした後にローカルの `samples/` フォルダから利用できます。いずれも架空のサンプルデータです。
+
+- `samples/ec_mall_products.xlsx`: ECモールの商品データ（12列・5件）
+- `samples/supplier_wholesale_products.xlsx`: 卸売仕入先の商品データ（13列・5件）
+
+アプリの「仕入先データのマッピング自動提案」を開き、`Excel/CSVを選択` からどちらかのファイルをアップロードしてください。列名と値のサンプルをもとに、標準商品マスタ項目へのマッピング候補が表示されます。
 
 ## ネットワーク設定
 
