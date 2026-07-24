@@ -107,7 +107,7 @@ python3 -c "import product_master_ai_demo as p; c=p.get_db(); cur=c.cursor(); cu
 
 ### 標準項目辞書テーブルの作成
 
-初めてADB辞書を利用する場合は、SQLclなどで次の順に実行します。接続ユーザーにはテーブル作成権限が必要です。
+初めてADB辞書を利用する場合は、次を実行します。SQLclの導入は不要です。接続ユーザーにはテーブル作成権限が必要です。
 
 ```bash
 cd ~/product-master-ai-demo
@@ -115,23 +115,30 @@ source venv/bin/activate
 set -a
 source config.env
 set +a
-export TNS_ADMIN="$PRODUCT_MAPPING_ADB_WALLET_DIR"
-sql /nolog
+python3 - <<'PY'
+from pathlib import Path
+import product_master_ai_demo as p
+
+conn = p.get_db()
+cur = conn.cursor()
+
+try:
+    ddl = Path("db/01_create_product_master_field_dict.sql").read_text()
+    cur.execute(ddl.rsplit("\n/", 1)[0].strip())
+
+    seed = Path("db/02_seed_product_master_field_dict.sql").read_text()
+    cur.execute(seed.rsplit("\nCOMMIT;", 1)[0].strip().rstrip(";"))
+    conn.commit()
+
+    cur.execute("SELECT COUNT(*) FROM product_master_field_dict")
+    print("登録件数:", cur.fetchone()[0])
+finally:
+    cur.close()
+    conn.close()
+PY
 ```
 
-SQLclで接続先のパスワードを入力してから、DDLと初期データを実行します。
-
-```sql
-CONNECT <PRODUCT_MAPPING_ADB_USER>@<PRODUCT_MAPPING_ADB_DSN>
-@db/01_create_product_master_field_dict.sql
-@db/02_seed_product_master_field_dict.sql
-
-SELECT field_code, japanese_name, auto_apply_threshold
-  FROM product_master_field_dict
- ORDER BY display_order;
-```
-
-`02_seed_product_master_field_dict.sql` は `MERGE` を使うため、項目辞書を最新化したいときも再実行できます。
+`登録件数: 20` と表示されれば成功です。`02_seed_product_master_field_dict.sql` は `MERGE` を使うため、項目辞書を最新化したいときも再実行できます。
 
 ## 起動
 
