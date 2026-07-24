@@ -158,6 +158,12 @@ set -a && source config.env && set +a && venv/bin/python product_master_ai_demo.
 
 起動後は `http://<VMのPublic IP>:5011/` を開きます。JAN `4549995677539` で動作確認できます。
 
+OCI Compute上では、起動時にIMDS v2とVNIC情報からPublic IPを取得できた場合、ログに `Public: http://<Public IP>:5011/` と表示します。自動取得できない場合は、`config.env` に次を設定すると明示的に表示できます。
+
+```text
+PRODUCT_MASTER_DEMO_PUBLIC_HOST=<VMのPublic IPまたはホスト名>
+```
+
 ```bash
 curl -sG --data-urlencode 'jan=4549995677539' \
   http://localhost:5011/api/product-search/enrich | python3 -m json.tool

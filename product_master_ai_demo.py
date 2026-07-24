@@ -139,6 +139,62 @@ def build_ssl_context() -> ssl.SSLContext:
 HTTP_CONTEXT = build_ssl_context()
 
 
+def get_oci_public_ip() -> str:
+    """Best-effort lookup of this OCI instance's public IPv4 address.
+
+    IMDS is only reachable from an OCI Compute instance.  If the metadata
+    payload does not expose a public IP directly, use the primary VNIC ID with
+    the application's existing OCI authentication.  Failure is deliberately
+    silent because this is only a startup-log convenience.
+    """
+    metadata_url = "http://169.254.169.254/opc/v2/vnics/"
+    try:
+        request = Request(metadata_url, headers={"Authorization": "Bearer Oracle"})
+        with urlopen(request, timeout=0.4) as response:
+            vnics = json.loads(response.read().decode("utf-8"))
+    except Exception:
+        return ""
+
+    if not isinstance(vnics, list):
+        return ""
+    for vnic in vnics:
+        if not isinstance(vnic, dict):
+            continue
+        public_ip = str(vnic.get("publicIp") or vnic.get("public_ip") or "").strip()
+        if public_ip:
+            return public_ip
+
+    vnic_id = next(
+        (
+            str(vnic.get("vnicId") or "").strip()
+            for vnic in vnics
+            if isinstance(vnic, dict) and str(vnic.get("vnicId") or "").strip()
+        ),
+        "",
+    )
+    if not vnic_id or oci is None:
+        return ""
+    try:
+        client = oci.core.VirtualNetworkClient(
+            **oci_sdk_auth_kwargs(),
+            timeout=(0.4, 2),
+            retry_strategy=oci.retry.NoneRetryStrategy(),
+        )
+        return str(client.get_vnic(vnic_id).data.public_ip or "").strip()
+    except Exception:
+        return ""
+
+
+def public_demo_url(port: int) -> str:
+    configured_host = os.getenv("PRODUCT_MASTER_DEMO_PUBLIC_HOST", "").strip()
+    host = configured_host or get_oci_public_ip()
+    if not host:
+        return ""
+    if host.startswith("http://") or host.startswith("https://"):
+        return host.rstrip("/")
+    return f"http://{host}:{port}"
+
+
 HTML = r"""<!doctype html>
 <html lang="ja">
 <head>
@@ -4227,8 +4283,11 @@ if __name__ == "__main__":
     preload_standard_fields("startup")
     bind_host = os.getenv("PRODUCT_MASTER_DEMO_HOST", "0.0.0.0")
     base_url = f"http://127.0.0.1:{DEFAULT_PORT}"
+    external_url = public_demo_url(DEFAULT_PORT)
     print("Product master AI demo URLs:")
     print(f"  Home: {base_url}/")
+    if external_url:
+        print(f"  Public: {external_url}/")
     print(f"  1. Public info enrichment: {base_url}/jan")
     print(f"  2. Supplier data mapping: {base_url}/mapping")
     print(f"  3. Quality anomaly detection: {base_url}/quality")
