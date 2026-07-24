@@ -14,10 +14,9 @@ JANコードを使った公開情報検索・OCI Generative AIによる商品情
 ## Oracle Linux VMへの導入
 
 ```bash
-sudo dnf install -y python3 python3-pip
-mkdir -p ~/product-master-ai-demo
+sudo dnf install -y python3 python3-pip git
+git clone https://github.com/masa-ishikawa/product-master-ai-demo.git ~/product-master-ai-demo
 cd ~/product-master-ai-demo
-git clone https://github.com/masa-ishikawa/product-master-ai-demo.git .
 python3 -m venv venv
 source venv/bin/activate
 python3 -m pip install --upgrade pip
@@ -25,6 +24,22 @@ python3 -m pip install -r requirements.txt
 ```
 
 `python3 -m venv` が利用できない場合は、利用可能なPython 3.9以降とvenvパッケージをインストールしてください。
+
+### Git未導入またはclone失敗後の復旧
+
+`git: command not found` のまま先に `mkdir` や `venv` 作成をした場合、リポジトリのファイルがまだ取得されていないため、`requirements.txt` は見つかりません。既存の `venv` を残したまま復旧するには、以下を実行します。
+
+```bash
+sudo dnf install -y git
+cd ~/product-master-ai-demo
+git init
+git remote add origin https://github.com/masa-ishikawa/product-master-ai-demo.git
+git fetch origin main
+git checkout -B main origin/main
+
+source venv/bin/activate
+python3 -m pip install -r requirements.txt
+```
 
 ## 設定
 
