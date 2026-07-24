@@ -44,12 +44,11 @@ python3 -m pip install -r requirements.txt
 
 ## 設定
 
-設定テンプレートを複製します。`config.env` は `.gitignore` によりGit管理されません。
+設定テンプレートを複製します。`config.env` は `.gitignore` によりGit管理されません。作成後、下記の設定を `config.env` に記載してください。
 
 ```bash
 cp config.env.example config.env
 chmod 600 config.env
-vi config.env
 ```
 
 最低限、以下を設定してください。
@@ -62,6 +61,13 @@ OCI_CONFIG_PROFILE=DEFAULT
 ```
 
 API Key認証では、OCI設定ファイルと秘密鍵を実行ユーザーのホーム配下に置きます。
+
+最初にOCI設定用フォルダを作成し、権限を限定します。
+
+```bash
+mkdir -p ~/.oci
+chmod 700 ~/.oci
+```
 
 ```text
 ~/.oci/config
