@@ -90,6 +90,34 @@ set +a
 python3 -c "import product_master_ai_demo as p; c=p.get_db(); cur=c.cursor(); cur.execute('SELECT 1 FROM dual'); print(cur.fetchone()); cur.close(); c.close()"
 ```
 
+### 標準項目辞書テーブルの作成
+
+初めてADB辞書を利用する場合は、SQLclなどで次の順に実行します。接続ユーザーにはテーブル作成権限が必要です。
+
+```bash
+cd ~/product-master-ai-demo
+source venv/bin/activate
+set -a
+source config.env
+set +a
+export TNS_ADMIN="$PRODUCT_MAPPING_ADB_WALLET_DIR"
+sql /nolog
+```
+
+SQLclで接続先のパスワードを入力してから、DDLと初期データを実行します。
+
+```sql
+CONNECT <PRODUCT_MAPPING_ADB_USER>@<PRODUCT_MAPPING_ADB_DSN>
+@db/01_create_product_master_field_dict.sql
+@db/02_seed_product_master_field_dict.sql
+
+SELECT field_code, japanese_name, auto_apply_threshold
+  FROM product_master_field_dict
+ ORDER BY display_order;
+```
+
+`02_seed_product_master_field_dict.sql` は `MERGE` を使うため、項目辞書を最新化したいときも再実行できます。
+
 ## 起動
 
 ```bash
