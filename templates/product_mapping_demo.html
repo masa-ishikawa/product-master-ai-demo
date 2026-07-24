@@ -1,0 +1,3136 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>商品マスタAIデモ</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f4fbfd;
+      --panel: #ffffff;
+      --ink: #27333a;
+      --muted: #63737c;
+      --line: #d7e7ec;
+      --soft: #edf8fb;
+      --accent: #12a8e1;
+      --accent-strong: #006298;
+      --accent-warm: #ffe764;
+      --ok: #20734d;
+      --warn: #9a5b00;
+      --bad: #a4261d;
+      --blue: #006298;
+      --shadow: 0 16px 38px rgba(0, 98, 152, .11);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background:
+        linear-gradient(180deg, rgba(18, 168, 225, .13) 0, rgba(18, 168, 225, .04) 240px, transparent 420px),
+        radial-gradient(circle at 88% 10%, rgba(255, 231, 100, .33), transparent 230px),
+        var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing: 0;
+    }
+    header {
+      color: var(--ink);
+      background: transparent;
+      padding-top: 16px;
+    }
+    .header-inner {
+      max-width: 1500px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      align-items: center;
+      width: calc(100% - 48px);
+      background: rgba(255,255,255,.94);
+      border: 1px solid rgba(0, 98, 152, .12);
+      border-radius: 999px;
+      box-shadow: 0 18px 42px rgba(0, 98, 152, .10);
+      backdrop-filter: blur(10px);
+    }
+    .header-title-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    h1 {
+      margin: 0 0 6px;
+      color: var(--accent-strong);
+      font-size: 24px;
+      line-height: 1.2;
+    }
+    .lead {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+    .menu-toggle {
+      min-width: 142px;
+      height: 46px;
+      border: 0;
+      border-radius: 999px;
+      padding: 0 18px;
+      display: inline-flex;
+      gap: 9px;
+      align-items: center;
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 12px 24px rgba(18, 168, 225, .26);
+      font-size: 13px;
+      font-weight: 850;
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .menu-toggle:hover {
+      background: var(--accent-strong);
+      opacity: 1;
+    }
+    .menu-toggle-icon {
+      position: relative;
+      width: 18px;
+      height: 12px;
+      display: inline-block;
+    }
+    .menu-toggle-icon::before,
+    .menu-toggle-icon::after,
+    .menu-toggle-icon span {
+      content: "";
+      position: absolute;
+      left: 0;
+      width: 18px;
+      height: 2px;
+      border-radius: 99px;
+      background: #fff;
+    }
+    .menu-toggle-icon::before { top: 0; }
+    .menu-toggle-icon span { top: 5px; }
+    .menu-toggle-icon::after { bottom: 0; }
+    main {
+      max-width: 1500px;
+      margin: 0 auto;
+      padding: 18px 24px 36px;
+    }
+    .app-shell {
+      max-width: 1500px;
+      margin: 0 auto;
+      padding: 18px 24px 36px;
+    }
+    .side-nav {
+      position: fixed;
+      z-index: 70;
+      top: 0;
+      left: 0;
+      width: min(360px, calc(100vw - 32px));
+      height: 100vh;
+      background: #fff;
+      border-right: 1px solid var(--line);
+      box-shadow: 24px 0 48px rgba(0, 98, 152, .22);
+      overflow: auto;
+      transform: translateX(-104%);
+      transition: transform 220ms ease;
+      will-change: transform;
+    }
+    body.menu-open .side-nav {
+      transform: translateX(0);
+    }
+    .menu-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(0, 45, 70, .42);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 220ms ease;
+    }
+    body.menu-open .menu-backdrop {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .side-title {
+      padding: 18px 18px;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(135deg, var(--accent-strong), var(--accent));
+      color: #fff;
+      font-size: 12px;
+      font-weight: 850;
+    }
+    .demo-nav-button {
+      width: 100%;
+      min-height: 70px;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      border-radius: 0;
+      padding: 12px 14px;
+      display: grid;
+      grid-template-columns: 28px minmax(0, 1fr);
+      gap: 10px;
+      align-items: center;
+      justify-content: start;
+      text-align: left;
+      background: #fff;
+      color: var(--ink);
+    }
+    .demo-nav-button:last-child { border-bottom: 0; }
+    .demo-nav-button.active {
+      background: #eefaff;
+      box-shadow: inset 5px 0 0 var(--accent);
+    }
+    .nav-index {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      display: inline-grid;
+      place-items: center;
+      background: var(--soft);
+      color: #46525d;
+      font-size: 12px;
+      font-weight: 850;
+    }
+    .demo-nav-button.active .nav-index {
+      background: var(--accent-warm);
+      color: var(--accent-strong);
+    }
+    .nav-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 850;
+      line-height: 1.25;
+    }
+    .nav-desc {
+      display: block;
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.35;
+      font-weight: 650;
+    }
+    .demo-nav-button.placeholder {
+      cursor: pointer;
+      color: #6b7580;
+      background: #fbfcfd;
+    }
+    .demo-nav-button.placeholder .nav-index {
+      background: #e8edf1;
+      color: #6b7580;
+    }
+    .demo-nav-button.placeholder .nav-label {
+      color: #46525d;
+    }
+    .demo-nav-button.placeholder .nav-desc {
+      color: #7c8792;
+    }
+    .demo-view.hidden { display: none; }
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+      padding: 14px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .toolbar-note {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+      max-width: 520px;
+    }
+    button, .file-label {
+      min-height: 38px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 0 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #fff;
+      color: var(--ink);
+      font-weight: 750;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      box-shadow: 0 10px 22px rgba(18, 168, 225, .22);
+    }
+    button.secondary {
+      background: var(--accent-strong);
+      border-color: var(--accent-strong);
+      color: #fff;
+    }
+    button:disabled { opacity: .55; cursor: wait; }
+    input[type="file"] { display: none; }
+    .model-picker {
+      min-height: 38px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 0 10px;
+      background: #fff;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 750;
+    }
+    .model-picker select {
+      min-height: 30px;
+      border: 0;
+      outline: none;
+      background: transparent;
+      color: var(--ink);
+      font: inherit;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .model-picker select:disabled { cursor: wait; color: var(--muted); }
+    .pill {
+      border-radius: 999px;
+      padding: 5px 9px;
+      background: var(--soft);
+      color: #35424d;
+      font-weight: 750;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .pill.ok { background: #e3f3ec; color: var(--ok); }
+    .pill.warn { background: #fff0d3; color: var(--warn); }
+    .pill.bad { background: #fde7e5; color: var(--bad); }
+    .pill.blue { background: #e4f7fc; color: var(--blue); }
+    .status-line {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .error {
+      display: none;
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      background: #fde7e5;
+      color: var(--bad);
+      font-size: 13px;
+      font-weight: 750;
+    }
+    .hero-empty {
+      min-height: 420px;
+      border: 1px dashed var(--line);
+      border-radius: 8px;
+      background: #fff;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      color: var(--muted);
+      padding: 32px;
+      box-shadow: 0 10px 26px rgba(0, 98, 152, .06);
+    }
+    .hero-empty h2 {
+      margin: 0 0 8px;
+      color: var(--ink);
+      font-size: 22px;
+    }
+    .hero-empty p {
+      margin: 0;
+      max-width: 720px;
+      line-height: 1.7;
+      font-size: 13px;
+    }
+    .section {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: 0 10px 26px rgba(0, 98, 152, .07);
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+    .section-head {
+      min-height: 52px;
+      padding: 13px 14px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: linear-gradient(90deg, #f6fcfe, #ffffff);
+      box-shadow: inset 4px 0 0 var(--accent);
+    }
+    h2 {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.25;
+    }
+    .section-body { padding: 12px; }
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(140px, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .metric {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      background: linear-gradient(180deg, #ffffff, #f8fdff);
+    }
+    .metric span {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 750;
+    }
+    .metric strong {
+      display: block;
+      margin-top: 4px;
+      font-size: 21px;
+      font-variant-numeric: tabular-nums;
+    }
+    .table-wrap {
+      width: 100%;
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #fff;
+    }
+    table {
+      min-width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      background: #fff;
+    }
+    th, td {
+      border-bottom: 1px solid #e8edf1;
+      padding: 8px 9px;
+      text-align: left;
+      vertical-align: top;
+      white-space: nowrap;
+    }
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: #f1f4f6;
+      color: #43505b;
+      font-size: 11px;
+    }
+    td.wrap {
+      white-space: normal;
+      min-width: 260px;
+      max-width: 420px;
+      line-height: 1.45;
+    }
+    .mapping-table {
+      min-width: 1420px;
+      table-layout: fixed;
+    }
+    .mapping-table th,
+    .mapping-table td {
+      white-space: normal;
+    }
+    .mapping-table td {
+      overflow: visible;
+      text-overflow: clip;
+    }
+    .source-col {
+      font-weight: 850;
+      color: #111820;
+    }
+    .sample-col {
+      min-width: 0;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+    .target-col {
+      font-weight: 850;
+      color: var(--blue);
+    }
+    .target-stack {
+      display: grid;
+      gap: 5px;
+      align-items: start;
+    }
+    .target-name {
+      line-height: 1.25;
+      overflow-wrap: anywhere;
+    }
+    .field-code-pill {
+      display: inline-flex;
+      align-items: center;
+      width: max-content;
+      max-width: 100%;
+      white-space: normal;
+      line-height: 1.15;
+      overflow-wrap: anywhere;
+      background: #eefaff;
+      color: var(--accent-strong);
+    }
+    .confidence {
+      font-weight: 850;
+      font-variant-numeric: tabular-nums;
+    }
+    .score-col {
+      min-width: 0;
+    }
+    .score {
+      display: inline-flex;
+      margin: 0 5px 5px 0;
+      border-radius: 999px;
+      background: #f3f6f8;
+      padding: 4px 7px;
+      color: #46525d;
+      font-weight: 750;
+      font-size: 11px;
+    }
+    .reasons {
+      margin: 0;
+      padding-left: 16px;
+      white-space: normal;
+      line-height: 1.45;
+    }
+    .reasons-col,
+    .alternatives-col {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .candidate-list {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      min-width: 0;
+      align-items: flex-start;
+    }
+    .candidate {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid #dce2e7;
+      border-radius: 999px;
+      padding: 4px 8px;
+      background: #fbfcfd;
+      font-size: 11px;
+      color: #46525d;
+      font-weight: 700;
+      line-height: 1.15;
+      white-space: normal;
+    }
+    .notice {
+      margin-bottom: 10px;
+      border: 1px solid #f0d8a8;
+      border-radius: 8px;
+      background: #fff8ea;
+      color: #6f4700;
+      padding: 9px 11px;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+    .notice strong {
+      color: #4e3200;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: grid;
+      place-items: center;
+      padding: 22px;
+      background: rgba(17, 24, 31, .48);
+    }
+    .modal {
+      width: min(1180px, 100%);
+      max-height: min(760px, calc(100vh - 44px));
+      display: flex;
+      flex-direction: column;
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, .28);
+      border: 1px solid rgba(255,255,255,.5);
+      overflow: hidden;
+    }
+    .modal-head {
+      min-height: 56px;
+      padding: 13px 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: linear-gradient(135deg, var(--accent-strong), var(--accent));
+      color: #fff;
+      border-bottom: 4px solid var(--accent-warm);
+    }
+    .modal-title {
+      margin: 0 0 3px;
+      font-size: 16px;
+      line-height: 1.2;
+    }
+    .modal-subtitle {
+      margin: 0;
+      color: rgba(255,255,255,.74);
+      font-size: 12px;
+    }
+    .modal-close {
+      min-width: 34px;
+      min-height: 34px;
+      border-color: rgba(255,255,255,.28);
+      background: rgba(255,255,255,.12);
+      color: #fff;
+      font-size: 18px;
+      line-height: 1;
+      padding: 0;
+    }
+    .modal-body {
+      min-height: 280px;
+      overflow: auto;
+      padding: 12px;
+    }
+    .modal .table-wrap {
+      max-height: calc(100vh - 180px);
+    }
+    .processing-card {
+      width: 100%;
+      min-height: 220px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #fff;
+      box-shadow: 0 8px 24px rgba(25, 32, 38, .07);
+      padding: 34px 22px;
+      text-align: center;
+      display: grid;
+      place-items: center;
+    }
+    .processing-inner { width: min(460px, 100%); }
+    .spinner {
+      width: 42px;
+      height: 42px;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      border: 4px solid #e4e9ee;
+      border-top-color: var(--accent);
+      animation: spin 900ms linear infinite;
+    }
+    .processing-title {
+      margin: 0 0 8px;
+      font-size: 17px;
+      font-weight: 850;
+    }
+    .processing-message {
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+    .loading-bar {
+      height: 8px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #edf1f4;
+    }
+    .loading-bar::before {
+      content: "";
+      display: block;
+      width: 42%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--accent), #d78a35);
+      animation: slide 1.15s ease-in-out infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    @keyframes slide {
+      0% { transform: translateX(-110%); }
+      100% { transform: translateX(260%); }
+    }
+    .jan-toolbar {
+      display: grid;
+      grid-template-columns: minmax(180px, 1fr) auto;
+      gap: 10px;
+      align-items: end;
+    }
+    .jan-toolbar input {
+      width: 100%;
+      min-height: 38px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-size: 17px;
+      font-variant-numeric: tabular-nums;
+      outline: none;
+    }
+    .jan-presets {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 7px;
+      padding-top: 2px;
+    }
+    .preset-button {
+      min-height: 30px;
+      border-radius: 999px;
+      padding: 0 10px;
+      font-size: 12px;
+      font-weight: 750;
+      background: #fff;
+      color: #35424d;
+    }
+    .preset-button.active {
+      border-color: rgba(18, 168, 225, .55);
+      background: #eefaff;
+      color: var(--accent-strong);
+    }
+    .jan-grid {
+      display: grid;
+      grid-template-columns: minmax(280px, 420px) minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+    }
+    .product-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      overflow: hidden;
+    }
+    .product-image {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      display: grid;
+      place-items: center;
+      border-bottom: 1px solid var(--line);
+      background: #fbfcfd;
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+      padding: 18px;
+    }
+    .product-image img,
+    .candidate-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .product-body { padding: 15px; }
+    .product-name {
+      margin: 0 0 10px;
+      font-size: 18px;
+      line-height: 1.35;
+      font-weight: 850;
+    }
+    .confidence-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 10px 0;
+    }
+    .bar {
+      flex: 1;
+      height: 8px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: #e8edf1;
+    }
+    .bar span {
+      display: block;
+      width: 0;
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), #d78a35);
+    }
+    .meta {
+      display: grid;
+      grid-template-columns: 92px minmax(0, 1fr);
+      gap: 7px 9px;
+      margin: 10px 0 0;
+      font-size: 12px;
+    }
+    .meta dt { color: var(--muted); }
+    .meta dd {
+      margin: 0;
+      overflow-wrap: anywhere;
+      line-height: 1.45;
+    }
+    .jan-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding: 10px 10px 0;
+      border-bottom: 1px solid var(--line);
+      background: #fbfcfd;
+    }
+    .jan-tab {
+      min-height: 32px;
+      border-radius: 6px 6px 0 0;
+      font-size: 12px;
+      background: #fff;
+    }
+    .jan-tab.active {
+      border-color: rgba(18, 168, 225, .55);
+      background: #eefaff;
+      color: var(--accent-strong);
+    }
+    .jan-tab-content { padding: 12px; }
+    .cards {
+      display: grid;
+      gap: 9px;
+    }
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 11px;
+      background: #fff;
+    }
+    .candidate-row {
+      display: grid;
+      grid-template-columns: 82px minmax(0, 1fr);
+      gap: 11px;
+    }
+    .candidate-thumb {
+      width: 82px;
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fbfcfd;
+      color: var(--muted);
+      font-size: 11px;
+    }
+    .card-title {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-weight: 850;
+      line-height: 1.35;
+    }
+    .candidate-card-title {
+      align-items: flex-start;
+    }
+    .candidate-card-title > span:first-child {
+      flex: 1;
+      min-width: 0;
+    }
+    .candidate-confidence {
+      width: 52px;
+      height: 52px;
+      min-width: 52px;
+      padding: 0;
+      display: inline-grid;
+      place-items: center;
+      align-self: flex-start;
+      background: #eaf8fd;
+      color: var(--accent-strong);
+      font-size: 15px;
+      line-height: 1;
+    }
+    .snippet {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .progress-panel {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+    }
+    .progress-head {
+      display: grid;
+      grid-template-columns: 34px minmax(0, 1fr);
+      gap: 12px;
+      align-items: center;
+    }
+    .progress-head .spinner {
+      width: 28px;
+      height: 28px;
+      margin: 0;
+      border-width: 3px;
+    }
+    .progress-head .spinner.done {
+      position: relative;
+      border-color: rgba(32, 115, 77, .26);
+      border-top-color: rgba(32, 115, 77, .26);
+      animation: none;
+      background: #e3f3ec;
+    }
+    .progress-head .spinner.done::after {
+      content: "";
+      position: absolute;
+      left: 8px;
+      top: 4px;
+      width: 8px;
+      height: 14px;
+      border-right: 3px solid var(--ok);
+      border-bottom: 3px solid var(--ok);
+      transform: rotate(45deg);
+    }
+    .progress-title {
+      margin: 0 0 2px;
+      font-size: 14px;
+      font-weight: 850;
+    }
+    .progress-detail {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .progress-steps {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .progress-step {
+      min-height: 52px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 9px;
+      background: #fff;
+    }
+    .progress-step strong {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 12px;
+    }
+    .progress-step span {
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.35;
+    }
+    .progress-step.active {
+      border-color: rgba(18, 168, 225, .55);
+      background: #eefaff;
+    }
+    .progress-step.done { border-color: rgba(32, 115, 77, .32); }
+    .progress-step.error { border-color: rgba(164, 38, 29, .42); }
+    .empty {
+      border: 1px dashed var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      background: #fff;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+    .storyboard {
+      display: grid;
+      gap: 14px;
+    }
+    .story-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255,255,255,.96);
+      box-shadow: var(--shadow);
+    }
+    .story-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .story-summary {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(120px, 1fr));
+      gap: 8px;
+    }
+    .story-metric {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      background: linear-gradient(180deg, #ffffff, #f8fdff);
+    }
+    .story-metric span {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 850;
+    }
+    .story-metric strong {
+      display: block;
+      margin-top: 4px;
+      color: var(--accent-strong);
+      font-size: 24px;
+      font-variant-numeric: tabular-nums;
+    }
+    .story-metric.status strong {
+      font-size: 18px;
+      line-height: 1.35;
+    }
+    .story-metric.critical {
+      border-color: rgba(164, 38, 29, .34);
+      background: #fff7f5;
+    }
+    .story-metric.critical strong { color: var(--bad); }
+    .story-metric.warning {
+      border-color: rgba(154, 91, 0, .34);
+      background: #fffaf0;
+    }
+    .story-metric.warning strong { color: var(--warn); }
+    .story-metric.ai {
+      border-color: rgba(18, 168, 225, .34);
+      background: #eefaff;
+    }
+    .story-metric.ai strong { color: var(--accent-strong); }
+    .story-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(280px, .65fr);
+      gap: 14px;
+      align-items: start;
+    }
+    .story-panel {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      box-shadow: 0 10px 26px rgba(0, 98, 152, .07);
+      overflow: hidden;
+    }
+    .story-panel-head {
+      min-height: 50px;
+      padding: 13px 14px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      background: linear-gradient(90deg, #f6fcfe, #fff);
+      box-shadow: inset 4px 0 0 var(--accent);
+    }
+    .story-panel-body { padding: 12px; }
+    .issue-list,
+    .group-list {
+      display: grid;
+      gap: 9px;
+    }
+    .issue-row,
+    .group-row {
+      display: grid;
+      gap: 8px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 11px;
+      background: #fff;
+    }
+    .issue-row.critical { border-left: 5px solid var(--bad); }
+    .issue-row.warn { border-left: 5px solid var(--warn); }
+    .issue-row.info,
+    .group-row { border-left: 5px solid var(--accent); }
+    .story-row-main {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: start;
+      flex-wrap: wrap;
+    }
+    .story-row-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 900;
+      color: var(--ink);
+    }
+    .story-row-sub {
+      margin: 3px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .story-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .story-cell {
+      border-radius: 8px;
+      background: #f8fdff;
+      border: 1px solid #e4f4f8;
+      padding: 9px;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .story-cell span {
+      display: block;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 850;
+      margin-bottom: 3px;
+    }
+    .ai-note {
+      border: 1px solid rgba(18, 168, 225, .32);
+      border-radius: 8px;
+      padding: 12px;
+      background: #eefaff;
+      color: #24505f;
+      font-size: 13px;
+      line-height: 1.65;
+    }
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .compare-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      background: #fff;
+    }
+    .compare-card.recommended {
+      border-color: rgba(18, 168, 225, .55);
+      box-shadow: inset 0 0 0 2px #eefaff;
+    }
+    #duplicate-story .story-summary {
+      grid-template-columns: repeat(4, minmax(140px, 1fr));
+    }
+    .duplicate-vector-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(360px, .55fr);
+      gap: 14px;
+      align-items: start;
+    }
+    .duplicate-vector-layout .story-panel {
+      min-width: 0;
+    }
+    .duplicate-table-wrap {
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+    }
+    .duplicate-table {
+      width: 100%;
+      min-width: 980px;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 12px;
+    }
+    .duplicate-table th,
+    .duplicate-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+    .duplicate-table th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: #f8fcff;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+    .duplicate-table tr:last-child td {
+      border-bottom: 0;
+    }
+    .duplicate-row.detected {
+      cursor: pointer;
+    }
+    .duplicate-row.selected td {
+      box-shadow: inset 0 2px 0 rgba(18, 168, 225, .42), inset 0 -2px 0 rgba(18, 168, 225, .42);
+    }
+    .duplicate-row.group-0 td { background: #fffaf0; }
+    .duplicate-row.group-1 td { background: #f0fbff; }
+    .duplicate-row.group-2 td { background: #f3fff5; }
+    .duplicate-row.group-3 td { background: #fff5f7; }
+    .duplicate-row.group-4 td { background: #f6f4ff; }
+    .duplicate-row.group-5 td { background: #f7fbef; }
+    .duplicate-group-card.group-0,
+    .duplicate-pair-card.group-0,
+    .duplicate-context-note.group-0 {
+      border-color: #edc66e;
+      background: #fffaf0;
+      box-shadow: inset 4px 0 0 #edc66e;
+    }
+    .duplicate-group-card.group-1,
+    .duplicate-pair-card.group-1,
+    .duplicate-context-note.group-1 {
+      border-color: #82cce6;
+      background: #f0fbff;
+      box-shadow: inset 4px 0 0 #82cce6;
+    }
+    .duplicate-group-card.group-2,
+    .duplicate-pair-card.group-2,
+    .duplicate-context-note.group-2 {
+      border-color: #8bd99a;
+      background: #f3fff5;
+      box-shadow: inset 4px 0 0 #8bd99a;
+    }
+    .duplicate-group-card.group-3,
+    .duplicate-pair-card.group-3,
+    .duplicate-context-note.group-3 {
+      border-color: #e7a2b2;
+      background: #fff5f7;
+      box-shadow: inset 4px 0 0 #e7a2b2;
+    }
+    .duplicate-group-card.group-4,
+    .duplicate-pair-card.group-4,
+    .duplicate-context-note.group-4 {
+      border-color: #b9adef;
+      background: #f6f4ff;
+      box-shadow: inset 4px 0 0 #b9adef;
+    }
+    .duplicate-group-card.group-5,
+    .duplicate-pair-card.group-5,
+    .duplicate-context-note.group-5 {
+      border-color: #bddb82;
+      background: #f7fbef;
+      box-shadow: inset 4px 0 0 #bddb82;
+    }
+    .pill.group-0 { background: #ffe9ad; color: #76530b; }
+    .pill.group-1 { background: #d8f3ff; color: #006298; }
+    .pill.group-2 { background: #dff7e5; color: #20734d; }
+    .pill.group-3 { background: #ffe1e8; color: #9b3551; }
+    .pill.group-4 { background: #e8e1ff; color: #58449c; }
+    .pill.group-5 { background: #eaf5cf; color: #55702a; }
+    .duplicate-cell-name {
+      min-width: 220px;
+      color: var(--ink);
+      font-weight: 900;
+      line-height: 1.35;
+    }
+    .duplicate-cell-sub {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 750;
+      margin-top: 3px;
+    }
+    .duplicate-mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      white-space: nowrap;
+      font-size: 11px;
+    }
+    .duplicate-detail {
+      display: grid;
+      gap: 10px;
+    }
+    .duplicate-group-card,
+    .duplicate-pair-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      padding: 12px;
+    }
+    .duplicate-group-card {
+      cursor: pointer;
+    }
+    .duplicate-group-card.active {
+      outline: 2px solid rgba(18, 168, 225, .36);
+      outline-offset: 0;
+    }
+    .duplicate-products-mini {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .duplicate-score {
+      display: grid;
+      grid-template-columns: 56px minmax(0, 1fr);
+      gap: 8px;
+      align-items: center;
+      margin-top: 8px;
+    }
+    .duplicate-score strong {
+      color: var(--accent-strong);
+      font-size: 16px;
+    }
+    .duplicate-score-bar {
+      height: 8px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #e9f2f6;
+    }
+    .duplicate-score-bar span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #12a8e1, #5cc56f);
+    }
+    .duplicate-reason-list {
+      margin: 10px 0 0;
+      padding-left: 18px;
+      color: #425866;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+    .duplicate-match-grid {
+      display: grid;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .duplicate-match-row {
+      display: grid;
+      grid-template-columns: 86px minmax(0, 1fr);
+      gap: 8px;
+      padding: 8px;
+      border: 1px solid rgba(0, 98, 152, .12);
+      border-radius: 8px;
+      background: rgba(255,255,255,.58);
+    }
+    .duplicate-match-field {
+      color: var(--accent-strong);
+      font-size: 12px;
+      font-weight: 900;
+      line-height: 1.35;
+    }
+    .duplicate-match-values {
+      display: grid;
+      gap: 4px;
+      min-width: 0;
+    }
+    .duplicate-match-values span {
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+    .duplicate-match-reason {
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.45;
+    }
+    .diff {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 2px 7px;
+      background: #fff8d1;
+      color: #6f5300;
+      font-size: 11px;
+      font-weight: 850;
+    }
+    .story-flow {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .story-flow span {
+      min-height: 44px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      border-radius: 8px;
+      background: #eefaff;
+      color: var(--accent-strong);
+      font-size: 12px;
+      font-weight: 850;
+      padding: 7px;
+    }
+    .quality-form {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .quality-field {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      min-height: 82px;
+      padding: 8px;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: border-color 160ms ease, background 160ms ease, box-shadow 160ms ease;
+    }
+    .quality-field.full {
+      grid-column: auto;
+    }
+    .quality-field label {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 0;
+      color: var(--accent-strong);
+      font-size: 11px;
+      font-weight: 900;
+      min-height: 15px;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .quality-field label > span { display: none; }
+    .quality-field input,
+    .quality-field textarea {
+      width: 100%;
+      height: 38px;
+      min-height: 38px;
+      border: 1px solid #dcecf1;
+      border-radius: 6px;
+      padding: 8px;
+      background: #fafdff;
+      color: var(--ink);
+      font: inherit;
+      font-size: 12px;
+      outline: none;
+    }
+    .quality-field textarea {
+      resize: none;
+      line-height: 1.4;
+      overflow: hidden;
+    }
+    .quality-field input:focus,
+    .quality-field textarea:focus {
+      border-color: rgba(18, 168, 225, .82);
+      box-shadow: 0 0 0 3px rgba(18, 168, 225, .16);
+      background: #fff;
+    }
+    .quality-field.has-issue {
+      border-color: rgba(154, 91, 0, .75);
+      background: #fff8e8;
+      box-shadow: inset 0 0 0 2px rgba(154, 91, 0, .14), 0 8px 18px rgba(154, 91, 0, .08);
+    }
+    .quality-field.has-critical {
+      border-color: rgba(164, 38, 29, .82);
+      background: #fff3f1;
+      box-shadow: inset 0 0 0 2px rgba(164, 38, 29, .18), 0 8px 18px rgba(164, 38, 29, .10);
+    }
+    .quality-field.has-issue label { color: var(--warn); }
+    .quality-field.has-critical label { color: var(--bad); }
+    .quality-field.has-issue input,
+    .quality-field.has-issue textarea { border-color: rgba(154, 91, 0, .52); background: #fffdf8; }
+    .quality-field.has-critical input,
+    .quality-field.has-critical textarea { border-color: rgba(164, 38, 29, .58); background: #fffafa; }
+    .quality-field.has-ai {
+      border-color: rgba(18, 168, 225, .62);
+      background: #eefaff;
+      box-shadow: inset 0 0 0 2px rgba(18, 168, 225, .12), 0 8px 18px rgba(18, 168, 225, .08);
+    }
+    .quality-field.has-ai label { color: var(--accent-strong); }
+    .quality-result-list {
+      display: grid;
+      gap: 9px;
+    }
+    .quality-issue-card {
+      border: 1px solid var(--line);
+      border-left: 5px solid var(--accent);
+      border-radius: 8px;
+      padding: 10px;
+      background: #fff;
+    }
+    .quality-issue-card.critical { border-left-color: var(--bad); }
+    .quality-issue-card.warning { border-left-color: var(--warn); }
+    .quality-issue-card.info { border-left-color: var(--accent); }
+    .quality-issue-card.ai {
+      border-left-color: var(--accent-strong);
+      background: #f6fcfe;
+    }
+    .quality-processing {
+      min-height: 220px;
+      border: 1px solid rgba(18, 168, 225, .28);
+      background: linear-gradient(180deg, #ffffff, #f2fbfe);
+    }
+    .quality-processing-steps {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .quality-processing-step {
+      min-height: 46px;
+      border: 1px solid #d6edf4;
+      border-radius: 8px;
+      padding: 8px;
+      background: #fff;
+      color: var(--accent-strong);
+      font-size: 11px;
+      font-weight: 850;
+      line-height: 1.35;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      animation: pulseStep 1.45s ease-in-out infinite;
+    }
+    .quality-processing-step:nth-child(2) { animation-delay: .18s; }
+    .quality-processing-step:nth-child(3) { animation-delay: .36s; }
+    @keyframes pulseStep {
+      0%, 100% { opacity: .48; transform: translateY(0); }
+      45% { opacity: 1; transform: translateY(-2px); }
+    }
+    .quality-issue-card p {
+      margin: 0;
+      line-height: 1.5;
+    }
+    .quality-issue-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    pre.mono {
+      max-height: 560px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    a:hover { text-decoration: underline; }
+    .hidden { display: none; }
+    @media (max-width: 820px) {
+      .header-inner { align-items: start; flex-direction: column; }
+      .header-title-row { align-items: flex-start; }
+      .jan-toolbar { grid-template-columns: 1fr; }
+      .jan-grid { grid-template-columns: 1fr; }
+      .progress-steps { grid-template-columns: 1fr; }
+      .summary { grid-template-columns: repeat(2, 1fr); }
+      .story-summary,
+      .story-layout,
+      .story-grid-3,
+      .compare-grid,
+      .story-flow,
+      .quality-form { grid-template-columns: 1fr; }
+      .quality-field.full { grid-column: auto; }
+    }
+    @media (max-width: 1180px) {
+      .duplicate-vector-layout {
+        grid-template-columns: 1fr;
+      }
+      .duplicate-table {
+        min-width: 900px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="header-title-row">
+        <div>
+          <h1 id="app-title">公開情報からの商品情報補完候補提示</h1>
+          <p class="lead" id="app-lead">商品名・型番・メーカー名・JANコードなどをもとに、Web上の公開情報を検索し、仕様・説明・画像・カテゴリ候補を提示します。</p>
+        </div>
+      </div>
+      <button class="menu-toggle" id="menu-toggle" type="button" aria-label="デモメニューを開く" aria-expanded="false">
+        <span class="menu-toggle-icon"><span></span></span>
+        <span>デモメニュー</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="app-shell">
+    <div class="menu-backdrop" id="menu-backdrop"></div>
+    <aside class="side-nav" id="side-nav" aria-label="デモ切り替え">
+      <div class="side-title">商品マスタ整備デモ</div>
+      <button class="demo-nav-button active" data-demo="jan" type="button">
+        <span class="nav-index">1</span>
+        <span>
+          <span class="nav-label">公開情報からの商品情報補完候補提示</span>
+          <span class="nav-desc">Web検索から仕様・説明・画像・カテゴリ候補を提示</span>
+        </span>
+      </button>
+      <button class="demo-nav-button" data-demo="mapping" type="button">
+        <span class="nav-index">2</span>
+        <span>
+          <span class="nav-label">仕入先データのマッピング自動提案</span>
+          <span class="nav-desc">CSV/Excel項目を標準商品マスタへ対応付け</span>
+        </span>
+      </button>
+      <button class="demo-nav-button placeholder" data-demo="quality" type="button">
+        <span class="nav-index">3</span>
+        <span>
+          <span class="nav-label">不正値・異常値の自動検知</span>
+          <span class="nav-desc">価格桁違い・単位不整合・必須欠損をレビュー対象化</span>
+        </span>
+      </button>
+      <button class="demo-nav-button placeholder" data-demo="duplicate" type="button">
+        <span class="nav-index">4</span>
+        <span>
+          <span class="nav-label">重複商品検出</span>
+          <span class="nav-desc">表記違い・類似商品・統合候補を提示</span>
+        </span>
+      </button>
+    </aside>
+
+  <main>
+    <div class="demo-view hidden" id="view-mapping">
+    <section class="toolbar">
+      <div class="actions">
+        <button class="secondary" id="show-fields">ADB標準項目20件を見る</button>
+        <label class="model-picker" for="model-select">
+          <span>LLM</span>
+          <select id="model-select">
+            <option value="gemini-flash-lite">Gemini 2.5 Flash-Lite</option>
+            <option value="gemini-flash">Gemini 2.5 Flash</option>
+            <option value="grok-4-3" selected>Grok 4.3</option>
+            <option value="gpt-5-5">GPT 5.5</option>
+          </select>
+        </label>
+        <label class="file-label" for="file-input">Excel/CSVを選択</label>
+        <input id="file-input" type="file" accept=".xlsx,.xlsm,.csv" />
+      </div>
+      <div class="toolbar-note">取込対象のExcel/CSVを選択すると、ADB標準項目辞書と照合してマッピング候補を表示します。</div>
+      <div class="status-line" id="status-line">
+        <span class="pill">未読込</span>
+      </div>
+    </section>
+
+    <div class="error" id="error"></div>
+
+    <section class="hero-empty" id="empty-state">
+      <div>
+        <h2>取込ファイルを選ぶと、横長のレビュー表で結果を表示します</h2>
+        <p>まずはADB標準項目20件の中身を見るか、Excel/CSVを選択してください。初期状態では解析結果を表示しません。</p>
+      </div>
+    </section>
+
+    <section class="section hidden" id="mapping-section">
+      <div class="section-head">
+        <h2>マッピング結果</h2>
+        <span class="pill blue" id="engine-meta">-</span>
+      </div>
+      <div class="section-body">
+        <div class="summary" id="summary"></div>
+        <div id="mapping-panel"></div>
+      </div>
+    </section>
+
+    <section class="section hidden" id="source-section">
+      <div class="section-head">
+        <h2>入力ファイルプレビュー</h2>
+        <span class="pill" id="source-meta">-</span>
+      </div>
+      <div class="section-body" id="source-panel"></div>
+    </section>
+
+    <section class="section hidden" id="preview-section">
+      <div class="section-head">
+        <h2>補正後プレビュー</h2>
+        <span class="pill" id="preview-meta">-</span>
+      </div>
+      <div class="section-body" id="preview-panel"></div>
+    </section>
+    </div>
+
+    <div class="demo-view" id="view-jan">
+      <section class="toolbar">
+        <div class="jan-toolbar">
+          <div>
+            <label for="jan-input">JANコード</label>
+            <input id="jan-input" value="4549995677539" inputmode="numeric" autocomplete="off" />
+          </div>
+          <button class="primary" id="jan-run" type="button">検索して候補生成</button>
+          <div class="jan-presets" aria-label="JANプリセット">
+            <span class="pill">プリセット</span>
+            <button class="preset-button active" data-jan="4549995677539" type="button">iPhone 17e</button>
+            <button class="preset-button" data-jan="4571495433988" type="button">洗濯機</button>
+            <button class="preset-button" data-jan="4902370548495" type="button">Switch</button>
+            <button class="preset-button" data-jan="4548736132566" type="button">ヘッドホン</button>
+            <button class="preset-button" data-jan="4902102072618" type="button">コーラ</button>
+            <button class="preset-button" data-jan="4901330504250" type="button">ポテチ</button>
+            <button class="preset-button" data-jan="9784873115658" type="button">書籍</button>
+          </div>
+        </div>
+        <div class="toolbar-note">JANから公開ECページを検索し、Web候補を先に表示してからAI整理結果を追記します。</div>
+      </section>
+
+      <div id="jan-message" class="empty">検索ボタンを押すとJAN補完デモを開始します。</div>
+      <div id="jan-progress" class="progress-panel hidden">
+        <div class="progress-head">
+          <span id="jan-progress-spinner" class="spinner"></span>
+          <div>
+            <p id="jan-progress-title" class="progress-title">準備中</p>
+            <p id="jan-progress-detail" class="progress-detail">JANコードを確認しています。</p>
+          </div>
+        </div>
+        <div id="jan-progress-steps" class="progress-steps"></div>
+      </div>
+
+      <section id="jan-result" class="jan-grid hidden">
+        <article class="product-card">
+          <div id="product-image" class="product-image">画像候補をここに表示</div>
+          <div class="product-body">
+            <p id="product-name" class="product-name">-</p>
+            <div class="confidence-row">
+              <span id="confidence-text" class="pill">0%</span>
+              <div class="bar"><span id="confidence-bar"></span></div>
+            </div>
+            <dl class="meta">
+              <dt>JAN</dt><dd id="meta-jan" class="mono">-</dd>
+              <dt>メーカー</dt><dd id="meta-maker">-</dd>
+              <dt>カテゴリ</dt><dd id="meta-category">-</dd>
+              <dt>採用元</dt><dd id="meta-source">-</dd>
+              <dt>根拠URL</dt><dd id="meta-url">-</dd>
+            </dl>
+          </div>
+        </article>
+
+        <article class="product-card">
+          <div class="jan-tabs">
+            <button class="jan-tab active" data-tab="candidates" type="button">Web取得候補</button>
+            <button class="jan-tab" data-tab="ai" type="button">AI整理結果</button>
+            <button class="jan-tab" data-tab="evidence" type="button">Web根拠</button>
+            <button class="jan-tab" data-tab="json" type="button">JSON</button>
+          </div>
+          <div class="jan-tab-content">
+            <div id="tab-candidates" class="tabpane"></div>
+            <div id="tab-ai" class="tabpane hidden"></div>
+            <div id="tab-evidence" class="tabpane hidden"></div>
+            <div id="tab-json" class="tabpane hidden"></div>
+          </div>
+        </article>
+      </section>
+    </div>
+
+    <div class="demo-view hidden" id="view-future">
+      <div class="storyboard hidden" id="quality-story">
+        <section class="story-toolbar">
+          <div>
+            <h2>商品マスタ異常検知</h2>
+            <p class="story-row-sub">1商品レコードを編集し、価格・カテゴリ・在庫・日付などの不整合をまとめて検知します。</p>
+          </div>
+          <div class="story-actions">
+            <button class="secondary quality-preset" data-preset="mixed" type="button">混在サンプル</button>
+            <button class="secondary quality-preset" data-preset="price" type="button">価格異常</button>
+            <button class="secondary quality-preset" data-preset="clean" type="button">正常寄り</button>
+            <label class="model-picker" for="quality-model-select">
+              <span>LLM</span>
+              <select id="quality-model-select">
+                <option value="gemini-flash-lite">Gemini 2.5 Flash-Lite</option>
+                <option value="gemini-flash">Gemini 2.5 Flash</option>
+                <option value="grok-4-3" selected>Grok 4.3</option>
+                <option value="gpt-5-5">GPT 5.5</option>
+              </select>
+            </label>
+            <button class="secondary" id="show-quality-rules" type="button">チェック観点を見る</button>
+            <button class="primary" id="quality-run" type="button">異常検知を実行</button>
+          </div>
+        </section>
+
+        <section class="story-summary" id="quality-summary">
+          <div class="story-metric status"><span>状態</span><strong>未実行</strong></div>
+          <div class="story-metric"><span>検知件数</span><strong>0</strong></div>
+          <div class="story-metric critical"><span>重大</span><strong>0</strong></div>
+          <div class="story-metric warning"><span>警告</span><strong>0</strong></div>
+          <div class="story-metric ai"><span>AI追加確認</span><strong>0</strong></div>
+        </section>
+
+        <section class="story-layout">
+          <article class="story-panel">
+            <div class="story-panel-head">
+              <h2>商品マスタ20項目</h2>
+              <span class="pill blue">編集可能</span>
+            </div>
+            <div class="story-panel-body">
+              <form class="quality-form" id="quality-form">
+                <div class="quality-field" data-field="product_id"><label>商品ID <span>必須/重複</span></label><input name="product_id" value="P-100238"></div>
+                <div class="quality-field" data-field="sku"><label>SKU <span>形式/重複</span></label><input name="sku" value="SKU-WTH20-MIX"></div>
+                <div class="quality-field" data-field="product_name"><label>商品名 <span>意味整合性</span></label><input name="product_name" value="ワイヤレス温湿度ロガー WTH-20"></div>
+                <div class="quality-field" data-field="product_description"><label>商品説明 <span>意味整合性</span></label><textarea name="product_description">Bluetooth対応の温湿度センサー。データ記録、スマートフォン連携、USB充電に対応。</textarea></div>
+                <div class="quality-field" data-field="jan_code"><label>JANコード <span>形式/重複</span></label><input name="jan_code" value="4902102072618"></div>
+                <div class="quality-field" data-field="maker"><label>メーカー <span>表記/文脈</span></label><input name="maker" value="Apple"></div>
+                <div class="quality-field" data-field="brand"><label>ブランド <span>表記/文脈</span></label><input name="brand" value="Coca-Cola"></div>
+                <div class="quality-field" data-field="product_category"><label>商品カテゴリ <span>意味整合性</span></label><input name="product_category" value="食品・飲料 > ソフトドリンク"></div>
+                <div class="quality-field" data-field="maker_category"><label>メーカーカテゴリ <span>カテゴリ対応</span></label><input name="maker_category" value="IoTセンサー/環境測定"></div>
+                <div class="quality-field" data-field="price"><label>販売価格 <span>統計/関係</span></label><input name="price" value="980000"></div>
+                <div class="quality-field" data-field="list_price"><label>定価 <span>価格関係</span></label><input name="list_price" value="12000"></div>
+                <div class="quality-field" data-field="cost_price"><label>仕入価格 <span>粗利</span></label><input name="cost_price" value="15000"></div>
+                <div class="quality-field" data-field="tax_type"><label>税区分 <span>許容値/カテゴリ</span></label><input name="tax_type" value="軽減税率"></div>
+                <div class="quality-field" data-field="stock_quantity"><label>在庫数 <span>数値/状態</span></label><input name="stock_quantity" value="-5"></div>
+                <div class="quality-field" data-field="sales_status"><label>販売ステータス <span>許容値/在庫</span></label><input name="sales_status" value="販売中"></div>
+                <div class="quality-field" data-field="image_url"><label>商品画像URL <span>URL形式</span></label><input name="image_url" value="not-url"></div>
+                <div class="quality-field" data-field="product_page_url"><label>商品ページURL <span>URL形式</span></label><input name="product_page_url" value="https://supplier.example.com/products/wth-20"></div>
+                <div class="quality-field" data-field="size"><label>サイズ <span>単位/意味</span></label><input name="size" value="500ml"></div>
+                <div class="quality-field" data-field="color"><label>カラー <span>辞書/商品名</span></label><input name="color" value="青"></div>
+                <div class="quality-field" data-field="release_date"><label>発売日 <span>日付/状態</span></label><input name="release_date" value="2035-01-01"></div>
+              </form>
+            </div>
+          </article>
+
+          <aside class="story-panel">
+            <div class="story-panel-head">
+              <h2>異常検知結果</h2>
+              <span class="pill warn" id="quality-result-status">未実行</span>
+            </div>
+            <div class="story-panel-body">
+              <div class="ai-note" id="quality-ai-note">
+                20項目を編集して「異常検知を実行」を押すと、項目別チェックと生成AIインサイトを表示します。
+              </div>
+              <div id="quality-actions" class="cards" style="margin-top:10px"></div>
+              <div id="quality-results" class="quality-result-list" style="margin-top:10px">
+                <div class="empty">検知結果はまだありません。</div>
+              </div>
+            </div>
+          </aside>
+        </section>
+      </div>
+
+      <div class="storyboard hidden" id="duplicate-story">
+        <section class="story-toolbar">
+          <div>
+            <h2>ベクトル類似による重複商品検出</h2>
+            <p class="story-row-sub">JANやSKUの完全一致ではなく、商品名・説明・カテゴリ・スペックの意味的な近さから二重登録の候補を抽出します。</p>
+          </div>
+          <div class="story-actions">
+            <span class="pill blue" id="duplicate-engine">Vector Search</span>
+            <button class="primary" id="duplicate-run" type="button">ベクトル重複スキャン</button>
+          </div>
+        </section>
+
+        <section class="story-summary" id="duplicate-summary">
+          <div class="story-metric"><span>対象商品</span><strong>-</strong></div>
+          <div class="story-metric"><span>比較した組み合わせ</span><strong>-</strong></div>
+          <div class="story-metric"><span>見つかった候補</span><strong>-</strong></div>
+          <div class="story-metric"><span>確認する候補</span><strong>-</strong></div>
+        </section>
+
+        <section class="duplicate-vector-layout">
+          <article class="story-panel duplicate-product-panel">
+            <div class="story-panel-head">
+              <h2>商品マスタ一覧</h2>
+              <span class="pill blue" id="duplicate-product-count">読込中</span>
+            </div>
+            <div class="story-panel-body">
+              <div id="duplicate-products" class="duplicate-table-wrap">
+                <div class="empty">商品マスタのサンプルを読み込んでいます。</div>
+              </div>
+            </div>
+          </article>
+
+          <aside class="story-panel duplicate-detail-panel">
+            <div class="story-panel-head">
+              <h2>検出結果</h2>
+              <span class="pill warn" id="duplicate-status">未実行</span>
+            </div>
+            <div class="story-panel-body">
+              <div id="duplicate-detail" class="duplicate-detail">
+                <div class="empty">一覧を確認して「ベクトル重複スキャン」を実行してください。</div>
+              </div>
+            </div>
+          </aside>
+        </section>
+      </div>
+    </div>
+  </main>
+  </div>
+
+  <div class="modal-backdrop hidden" id="fields-modal" role="dialog" aria-modal="true" aria-labelledby="fields-modal-title">
+    <section class="modal">
+      <div class="modal-head">
+        <div>
+          <h2 class="modal-title" id="fields-modal-title">ADB標準項目辞書</h2>
+          <p class="modal-subtitle" id="fields-modal-subtitle">ADBに登録されている標準商品項目20件の概要です。</p>
+        </div>
+        <div class="status-line">
+          <span class="pill blue" id="fields-modal-meta">読込中</span>
+          <button class="modal-close" id="fields-modal-close" aria-label="閉じる">×</button>
+        </div>
+      </div>
+      <div class="modal-body" id="fields-modal-body">
+        <section class="hero-empty">
+          <div>
+            <h2>ADBから標準項目辞書を読み込んでいます</h2>
+            <p>トップ画面で事前読み込み済みの場合はすぐに表示されます。</p>
+          </div>
+        </section>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const els = {
+      fields: document.getElementById("show-fields"),
+      file: document.getElementById("file-input"),
+      model: document.getElementById("model-select"),
+      status: document.getElementById("status-line"),
+      error: document.getElementById("error"),
+      empty: document.getElementById("empty-state"),
+      mappingSection: document.getElementById("mapping-section"),
+      sourceSection: document.getElementById("source-section"),
+      previewSection: document.getElementById("preview-section"),
+      sourceMeta: document.getElementById("source-meta"),
+      sourcePanel: document.getElementById("source-panel"),
+      engineMeta: document.getElementById("engine-meta"),
+      summary: document.getElementById("summary"),
+      mappingPanel: document.getElementById("mapping-panel"),
+      previewMeta: document.getElementById("preview-meta"),
+      previewPanel: document.getElementById("preview-panel"),
+      fieldsModal: document.getElementById("fields-modal"),
+      fieldsModalTitle: document.getElementById("fields-modal-title"),
+      fieldsModalSubtitle: document.getElementById("fields-modal-subtitle"),
+      fieldsModalClose: document.getElementById("fields-modal-close"),
+      fieldsModalMeta: document.getElementById("fields-modal-meta"),
+      fieldsModalBody: document.getElementById("fields-modal-body"),
+      appTitle: document.getElementById("app-title"),
+      appLead: document.getElementById("app-lead"),
+      menuToggle: document.getElementById("menu-toggle"),
+      menuBackdrop: document.getElementById("menu-backdrop"),
+      demoButtons: document.querySelectorAll(".demo-nav-button"),
+      mappingView: document.getElementById("view-mapping"),
+      janView: document.getElementById("view-jan"),
+      futureView: document.getElementById("view-future"),
+      qualityStory: document.getElementById("quality-story"),
+      duplicateStory: document.getElementById("duplicate-story"),
+      qualityForm: document.getElementById("quality-form"),
+      qualityRules: document.getElementById("show-quality-rules"),
+      qualityRun: document.getElementById("quality-run"),
+      qualityModel: document.getElementById("quality-model-select"),
+      qualitySummary: document.getElementById("quality-summary"),
+      qualityResultStatus: document.getElementById("quality-result-status"),
+      qualityAiNote: document.getElementById("quality-ai-note"),
+      qualityActions: document.getElementById("quality-actions"),
+      qualityResults: document.getElementById("quality-results"),
+      duplicateRun: document.getElementById("duplicate-run"),
+      duplicateSummary: document.getElementById("duplicate-summary"),
+      duplicateProducts: document.getElementById("duplicate-products"),
+      duplicateDetail: document.getElementById("duplicate-detail"),
+      duplicateStatus: document.getElementById("duplicate-status"),
+      duplicateProductCount: document.getElementById("duplicate-product-count"),
+      duplicateEngine: document.getElementById("duplicate-engine"),
+      janRun: document.getElementById("jan-run"),
+      janInput: document.getElementById("jan-input"),
+      janMessage: document.getElementById("jan-message"),
+      janProgress: document.getElementById("jan-progress"),
+      janProgressSpinner: document.getElementById("jan-progress-spinner"),
+      janProgressTitle: document.getElementById("jan-progress-title"),
+      janProgressDetail: document.getElementById("jan-progress-detail"),
+      janProgressSteps: document.getElementById("jan-progress-steps"),
+      janResult: document.getElementById("jan-result"),
+    };
+    let lastJanPayload = null;
+    let activeJanRunId = 0;
+    let activeQualityRunId = 0;
+    let duplicatePayload = null;
+    let activeDuplicateGroupId = null;
+    const INITIAL_DEMO = {{ (initial_demo or "jan")|tojson }};
+    const DEMO_URLS = {
+      jan: "/jan",
+      mapping: "/mapping",
+      quality: "/quality",
+      duplicate: "/duplicate",
+    };
+
+    const DEMO_META = {
+      jan: {
+        title: "公開情報からの商品情報補完候補提示",
+        lead: "商品名・型番・メーカー名・JANコードなどをもとに、Web上の公開情報を検索し、仕様・説明・画像・カテゴリ候補を提示します。",
+      },
+      mapping: {
+        title: "仕入先データのマッピング自動提案",
+        lead: "仕入先ごとに異なるCSV/Excelの項目を、標準の商品マスタ項目へ自動対応付けします。",
+      },
+      quality: {
+        title: "不正値・異常値の自動検知",
+        lead: "価格の桁違い、単位不整合、カテゴリ矛盾、必須項目欠損などを検知してレビュー対象を提示します。",
+      },
+      duplicate: {
+        title: "重複商品検出",
+        lead: "型番違い・表記違い・スペック差分を見ながら、重複登録や類似商品の統合候補を提示します。",
+      },
+    };
+
+    const QUALITY_PRESETS = {
+      mixed: {
+        product_id: "P-778210",
+        sku: "SKU-SENSOR-WTH20",
+        product_name: "ワイヤレス温湿度ロガー WTH-20",
+        product_description: "Bluetooth対応の温湿度センサー。データ記録、スマートフォン連携、USB充電に対応。",
+        jan_code: "4549995677539",
+        maker: "Asteria Instruments",
+        brand: "環境測定シリーズ",
+        product_category: "食品・飲料 > ソフトドリンク",
+        maker_category: "IoTセンサー/環境測定",
+        price: "980000",
+        list_price: "1200000",
+        cost_price: "650000",
+        tax_type: "軽減税率",
+        stock_quantity: "12",
+        sales_status: "販売中",
+        image_url: "https://example.com/images/wth20.jpg",
+        product_page_url: "https://supplier.example.com/products/wth-20",
+        size: "500ml",
+        color: "ホワイト",
+        release_date: "2025-04-10",
+      },
+      price: {
+        product_id: "P-204811",
+        sku: "SKU-CABLE-2M-BL",
+        product_name: "高耐久 USB-C ケーブル 2m ブラック",
+        product_description: "急速充電対応のUSB-Cケーブル。ナイロン編組で耐久性が高い。",
+        jan_code: "4548736132566",
+        maker: "Okamura Tech",
+        brand: "Okamura Tech",
+        product_category: "日用品 > ケーブル",
+        maker_category: "アクセサリ/ケーブル",
+        price: "450000",
+        list_price: "1980",
+        cost_price: "2600",
+        tax_type: "税込",
+        stock_quantity: "24",
+        sales_status: "販売中",
+        image_url: "https://example.com/images/cable.jpg",
+        product_page_url: "https://supplier.example.com/products/cable-2m",
+        size: "2m",
+        color: "ブラック",
+        release_date: "2025-10-01",
+      },
+      clean: {
+        product_id: "P-778210",
+        sku: "SKU-SENSOR-WTH20",
+        product_name: "ワイヤレス温湿度ロガー WTH-20",
+        product_description: "Bluetooth対応の温湿度ロガー。温度と湿度を記録し、専用アプリでデータを確認できます。",
+        jan_code: "4549995677539",
+        maker: "Asteria Instruments",
+        brand: "環境測定シリーズ",
+        product_category: "計測機器 > センサー",
+        maker_category: "IoTセンサー/環境測定",
+        price: "12800",
+        list_price: "14800",
+        cost_price: "7200",
+        tax_type: "税込",
+        stock_quantity: "35",
+        sales_status: "販売中",
+        image_url: "https://example.com/images/wth20.jpg",
+        product_page_url: "https://supplier.example.com/products/wth-20",
+        size: "68mm x 68mm x 22mm",
+        color: "ホワイト",
+        release_date: "2025-04-10",
+      },
+    };
+
+    const QUALITY_RULES = [
+      { no: 1, field: "product_id", name: "商品ID", rules: "必須、管理コード形式、既存ID重複", method: "形式/重複", example: "空欄、記号だらけ、既存IDと一致", review: "新規登録か既存更新かを確認" },
+      { no: 2, field: "sku", name: "SKU", rules: "必須、SKU形式、既存SKU重複", method: "形式/重複", example: "SKU未入力、既存SKUと一致", review: "仕入先SKUと自社SKUの対応を確認" },
+      { no: 3, field: "product_name", name: "商品名", rules: "必須、短すぎる名称、カテゴリ/説明との文脈不一致", method: "意味整合性", example: "商品名はセンサー、カテゴリは飲料", review: "型番、容量、色、ブランドを含める" },
+      { no: 4, field: "product_description", name: "商品説明", rules: "説明不足、商品名/カテゴリとの文脈不一致", method: "意味整合性", example: "説明が数文字だけ、別商品の説明", review: "用途、仕様、特徴を補完" },
+      { no: 5, field: "jan_code", name: "JANコード", rules: "8桁/13桁数字、チェックデジット、JAN重複", method: "形式/重複", example: "13桁でない、チェックデジット不一致", review: "商品外装または公開情報で再確認" },
+      { no: 6, field: "maker", name: "メーカー", rules: "必須、ブランド/商品文脈との矛盾", method: "意味整合性", example: "メーカーApple、商品は飲料", review: "公開情報補完でメーカー候補を確認" },
+      { no: 7, field: "brand", name: "ブランド", rules: "メーカーとの文脈違い、商品名との不一致", method: "意味整合性", example: "AppleとCoca-Colaが混在", review: "メーカー/ブランドの役割を分けて補正" },
+      { no: 8, field: "product_category", name: "商品カテゴリ", rules: "必須、商品名/説明とのカテゴリ矛盾", method: "意味整合性", example: "センサー商品が食品・飲料", review: "標準カテゴリ候補へ振り直し" },
+      { no: 9, field: "maker_category", name: "メーカーカテゴリ", rules: "標準カテゴリとの文脈不一致", method: "項目間整合性", example: "標準は飲料、仕入先はIoTセンサー", review: "カテゴリ対応表を確認" },
+      { no: 10, field: "price", name: "販売価格", rules: "数値形式、0以下、カテゴリ相場からの桁違い", method: "範囲/統計", example: "飲料カテゴリで980,000円", review: "桁、通貨、税区分、単価単位を確認" },
+      { no: 11, field: "list_price", name: "定価", rules: "数値形式、販売価格との逆転", method: "項目間整合性", example: "定価が販売価格より低い", review: "定価と売価の取り違えを確認" },
+      { no: 12, field: "cost_price", name: "仕入価格", rules: "数値形式、販売価格超過による粗利異常", method: "項目間整合性", example: "仕入価格が販売価格より高い", review: "仕入単価、売価、税抜/税込を確認" },
+      { no: 13, field: "tax_type", name: "税区分", rules: "許容値、軽減税率とカテゴリの整合", method: "辞書/項目間", example: "軽減税率なのに非食品カテゴリ", review: "税区分マスタとカテゴリを照合" },
+      { no: 14, field: "stock_quantity", name: "在庫数", rules: "数値形式、負数、販売状態との矛盾", method: "範囲/項目間", example: "在庫-5で販売中", review: "入出庫差分、予約引当を確認" },
+      { no: 15, field: "sales_status", name: "販売ステータス", rules: "許容値、在庫/発売日との矛盾", method: "辞書/項目間", example: "未来発売日なのに販売中", review: "販売中/停止/予約受付を補正" },
+      { no: 16, field: "image_url", name: "商品画像URL", rules: "URL形式、画像拡張子確認", method: "形式", example: "not-url、画像URLでない", review: "公開画像URLまたは画像取得候補を確認" },
+      { no: 17, field: "product_page_url", name: "商品ページURL", rules: "URL形式、参照元URLとして利用可能か", method: "形式", example: "httpなし、空白入りURL", review: "根拠URLとして開けるか確認" },
+      { no: 18, field: "size", name: "サイズ", rules: "単位不整合、商品カテゴリ/説明との意味不一致", method: "意味整合性", example: "センサーなのに500ml", review: "容量、寸法、重量の項目違いを確認" },
+      { no: 19, field: "color", name: "カラー", rules: "標準色辞書外、商品名との色不一致", method: "辞書/項目間", example: "商品名ホワイト、カラー青", review: "色名表記ゆれまたは別商品混在を確認" },
+      { no: 20, field: "release_date", name: "発売日", rules: "日付形式、販売ステータスとの矛盾", method: "形式/項目間", example: "2035-01-01で販売中", review: "予約受付か発売済みかを確認" },
+    ];
+
+    const JAN_STEP_LABELS = {
+      input: "入力確認",
+      web: "Web検索",
+      render: "候補表示",
+      ai: "AI整理",
+    };
+    const JAN_STEP_TEXT = {
+      input: { pending: "待機中", active: "JANコードを確認", done: "形式確認済み", error: "形式に注意" },
+      web: { pending: "待機中", active: "公開ECページを取得", done: "候補取得済み", error: "取得失敗" },
+      render: { pending: "待機中", active: "画面に反映中", done: "Web候補を表示済み", error: "表示失敗" },
+      ai: { pending: "Web候補待ち", active: "説明・仕様・カテゴリを整理", done: "整理完了", error: "整理失敗" },
+    };
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function escapeAttr(value) {
+      return escapeHtml(value).replaceAll("`", "&#096;");
+    }
+
+    function setLoading(isLoading, message = "ファイルを解析しています。") {
+      [els.fields].forEach((button) => button.disabled = isLoading);
+      els.model.disabled = isLoading;
+      els.file.disabled = isLoading;
+      if (isLoading) els.status.innerHTML = '<span class="pill warn">処理中</span>';
+    }
+
+    function showProcessing(message = "ファイルを解析しています。") {
+      els.empty.classList.add("hidden");
+      els.mappingSection.classList.remove("hidden");
+      els.sourceSection.classList.add("hidden");
+      els.previewSection.classList.add("hidden");
+      els.engineMeta.textContent = "処理中";
+      els.summary.innerHTML = "";
+      els.mappingPanel.innerHTML = `
+        <section class="processing-card" aria-live="polite" aria-busy="true">
+          <div class="processing-inner">
+            <div class="spinner"></div>
+            <p class="processing-title">処理中</p>
+            <p class="processing-message">${escapeHtml(message)}</p>
+            <div class="loading-bar"></div>
+          </div>
+        </section>
+      `;
+    }
+
+    function showError(message) {
+      els.error.textContent = message || "";
+      els.error.style.display = message ? "block" : "none";
+    }
+
+    function reveal(...sections) {
+      els.empty.classList.add("hidden");
+      for (const section of sections) section.classList.remove("hidden");
+    }
+
+    function pct(value) {
+      return `${Math.round((Number(value) || 0) * 100)}%`;
+    }
+
+    function statusPill(status) {
+      if (status === "auto") return '<span class="pill ok">自動適用</span>';
+      if (status === "review") return '<span class="pill warn">要確認</span>';
+      return '<span class="pill bad">未マッピング</span>';
+    }
+
+    function renderTable(headers, rows) {
+      if (!headers.length) return '<div class="hero-empty"><p>表示できる列がありません。</p></div>';
+      const head = headers.map((h) => `<th>${escapeHtml(h)}</th>`).join("");
+      const body = rows.map((row) => {
+        return `<tr>${headers.map((h) => `<td title="${escapeHtml(row[h] || "")}">${escapeHtml(row[h] || "")}</td>`).join("")}</tr>`;
+      }).join("");
+      return `<div class="table-wrap"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+    }
+
+    function renderStatus(payload) {
+      const dict = payload.dictionary || {};
+      const summary = payload.summary || {};
+      const source = payload.source || {};
+      const model = payload.selected_model || payload.genai_judgment || {};
+      const judgment = payload.genai_judgment || {};
+      const dictText = dict.source === "adb"
+        ? `ADB辞書 ${dict.field_count || 0}項目`
+        : "ローカル辞書";
+      const modelText = judgment.model_label || model.label || judgment.model_id || model.model_id || "";
+      const aiText = judgment.status === "success"
+        ? `AI判定 ${modelText}${judgment.elapsed_ms ? ` / ${judgment.elapsed_ms}ms` : ""}`
+        : `AI判定未適用 ${modelText}`;
+      els.status.innerHTML = `
+        <span class="pill ok">${escapeHtml(source.filename || "読込済み")}</span>
+        <span class="pill blue">${escapeHtml(dictText)}</span>
+        <span class="pill ${judgment.status === "success" ? "blue" : "warn"}">${escapeHtml(aiText)}</span>
+        <span class="pill">${escapeHtml(source.encoding || "")}</span>
+        <span class="pill">${summary.elapsed_ms || 0}ms</span>
+      `;
+    }
+
+    function renderSummary(summary) {
+      els.summary.innerHTML = `
+        <div class="metric"><span>入力列</span><strong>${summary.columns}</strong></div>
+        <div class="metric"><span>自動適用</span><strong>${summary.auto}</strong></div>
+        <div class="metric"><span>要確認</span><strong>${summary.review}</strong></div>
+        <div class="metric"><span>未マッピング</span><strong>${summary.unmapped}</strong></div>
+      `;
+      els.engineMeta.textContent = summary.engine || "-";
+    }
+
+    function renderMappings(mappings) {
+      const rows = (mappings || []).map((mapping) => {
+        const top = mapping.candidates?.[0] || {};
+        const others = (mapping.candidates || []).slice(1);
+        const aiReasons = (top.reasons || [])
+          .filter((reason) => String(reason).startsWith("生成AI判定:"))
+          .map((reason) => String(reason).replace(/^生成AI判定:\s*/, ""));
+        const displayReasons = aiReasons.length ? aiReasons : (top.reasons || []).slice(0, 1);
+        return `
+          <tr>
+            <td class="source-col">${escapeHtml(mapping.source_header)}</td>
+            <td class="sample-col">${escapeHtml((mapping.sample_values || []).join(" / "))}</td>
+            <td class="target-col">
+              <div class="target-stack">
+                <span class="target-name">${escapeHtml(top.japanese_name || "-")}</span>
+                <span class="pill field-code-pill">${escapeHtml(top.field_code || "-")}</span>
+              </div>
+            </td>
+            <td>${statusPill(top.status)}</td>
+            <td class="confidence">${pct(top.confidence)}</td>
+            <td class="score-col">
+              <span class="score">AI判定 ${pct(top.llm_confidence ?? top.confidence)}</span>
+            </td>
+            <td class="reasons-col"><ul class="reasons">${displayReasons.map((reason) => `<li>${escapeHtml(reason)}</li>`).join("")}</ul></td>
+            <td class="alternatives-col"><div class="candidate-list">${others.map((item) => `<span class="candidate">${escapeHtml(item.japanese_name)} ${pct(item.confidence)}</span>`).join("")}</div></td>
+          </tr>
+        `;
+      }).join("");
+      els.mappingPanel.innerHTML = `
+        <div class="table-wrap">
+          <table class="mapping-table">
+            <colgroup>
+              <col style="width: 82px">
+              <col style="width: 250px">
+              <col style="width: 150px">
+              <col style="width: 92px">
+              <col style="width: 78px">
+              <col style="width: 205px">
+              <col style="width: 310px">
+              <col style="width: 253px">
+            </colgroup>
+            <thead>
+              <tr>
+                <th>元ヘッダー</th>
+                <th>サンプル値</th>
+                <th>AI補正先</th>
+                <th>判定</th>
+                <th>信頼度</th>
+                <th>AI判定</th>
+                <th>根拠</th>
+                <th>次点候補</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderSource(payload) {
+      const source = payload.source || {};
+      els.sourceMeta.textContent = `${source.headers?.length || 0}列 / ${source.rows?.length || 0}行`;
+      els.sourcePanel.innerHTML = renderTable(source.headers || [], source.rows || []);
+    }
+
+    function renderPreview(preview) {
+      const headers = (preview.headers || []).map((item) => item.target_header);
+      els.previewMeta.textContent = `${headers.length}項目`;
+      els.previewPanel.innerHTML = renderTable(headers, preview.rows || []);
+    }
+
+    function renderPayload(payload) {
+      showError("");
+      reveal(els.mappingSection, els.sourceSection, els.previewSection);
+      renderStatus(payload);
+      renderSummary(payload.summary || {});
+      renderMappings(payload.mappings || []);
+      renderGenAiNotice(payload.genai_judgment || {});
+      renderSource(payload);
+      renderPreview(payload.preview || {});
+      renderPreviewNotice(payload.mappings || []);
+    }
+
+    function renderGenAiNotice(judgment) {
+      if (!judgment || judgment.status === "success") return;
+      const modelName = judgment.model_label || judgment.model_id || "選択モデル";
+      const elapsed = judgment.elapsed_ms ? ` / ${judgment.elapsed_ms}ms` : "";
+      els.mappingPanel.insertAdjacentHTML("afterbegin", `
+        <div class="notice">
+          <strong>生成AI判定は未適用です。</strong>
+          ${escapeHtml(modelName)} の呼び出しに失敗したため、辞書候補のスコアで表示しています${escapeHtml(elapsed)}。
+          ${judgment.message ? `理由: ${escapeHtml(judgment.message)}` : ""}
+        </div>
+      `);
+    }
+
+    function renderPreviewNotice(mappings) {
+      const unmapped = (mappings || [])
+        .filter((mapping) => mapping.candidates?.[0]?.status === "unmapped")
+        .map((mapping) => mapping.source_header);
+      if (!unmapped.length) return;
+      const names = unmapped.map((name) => `「${escapeHtml(name)}」`).join("、");
+      els.previewPanel.insertAdjacentHTML("afterbegin", `
+        <div class="notice">
+          <strong>未マッピング列があります。</strong>
+          ${names} は標準項目への信頼度が低いため、補正後プレビューには追加していません。
+        </div>
+      `);
+    }
+
+    function renderFieldsModal(payload) {
+      const fields = payload.fields || [];
+      const dict = payload.dictionary || {};
+      els.fieldsModalTitle.textContent = "ADB標準項目辞書";
+      els.fieldsModalSubtitle.textContent = "ADBに登録されている標準商品項目20件の概要です。";
+      els.fieldsModalMeta.textContent = `${fields.length}項目`;
+      const rows = fields.map((field) => ({
+        "順": field.display_order,
+        "項目コード": field.field_code,
+        "日本語項目名": field.japanese_name,
+        "説明": field.description,
+        "型": field.data_type,
+        "同義語例": (field.synonyms || []).slice(0, 8).join(" / "),
+      }));
+      els.fieldsModalBody.innerHTML = renderTable(["順", "項目コード", "日本語項目名", "説明", "型", "同義語例"], rows);
+      els.status.innerHTML = '<span class="pill ok">ADB標準項目辞書を表示</span>';
+    }
+
+    function openQualityRulesModal() {
+      els.fieldsModalTitle.textContent = "商品マスタ監査ルール";
+      els.fieldsModalSubtitle.textContent = "不正値・異常値検知で使う20項目別のチェック観点です。";
+      els.fieldsModalMeta.textContent = `${QUALITY_RULES.length}項目`;
+      const rows = QUALITY_RULES.map((rule) => ({
+        "順": rule.no,
+        "項目コード": rule.field,
+        "日本語項目名": rule.name,
+        "主な監査ルール": rule.rules,
+        "方式": rule.method,
+        "異常例": rule.example,
+        "レビュー観点": rule.review,
+      }));
+      els.fieldsModalBody.innerHTML = renderTable(["順", "項目コード", "日本語項目名", "主な監査ルール", "方式", "異常例", "レビュー観点"], rows);
+      els.fieldsModal.classList.remove("hidden");
+    }
+
+    function closeFieldsModal() {
+      els.fieldsModal.classList.add("hidden");
+    }
+
+    async function openFieldsModal() {
+      showError("");
+      els.fieldsModal.classList.remove("hidden");
+      els.fieldsModalTitle.textContent = "ADB標準項目辞書";
+      els.fieldsModalSubtitle.textContent = "ADBに登録されている標準商品項目20件の概要です。";
+      els.fieldsModalMeta.textContent = "読込中";
+      els.fieldsModalBody.innerHTML = `
+        <section class="hero-empty">
+          <div>
+            <h2>ADBから標準項目辞書を読み込んでいます</h2>
+            <p>トップ画面で事前読み込み済みの場合はすぐに表示されます。</p>
+          </div>
+        </section>
+      `;
+      try {
+        const res = await fetch("/api/fields");
+        const payload = await res.json();
+        if (!res.ok || payload.status !== "success") throw new Error(payload.message || "標準項目辞書の取得に失敗しました。");
+        renderFieldsModal(payload);
+      } catch (err) {
+        els.fieldsModalMeta.textContent = "エラー";
+        els.fieldsModalBody.innerHTML = `<section class="hero-empty"><p>${escapeHtml(err.message)}</p></section>`;
+      }
+    }
+
+    async function uploadFile(file) {
+      if (!file) return;
+      const modelLabel = els.model.options[els.model.selectedIndex]?.textContent || "選択モデル";
+      const message = `アップロードファイルを解析し、辞書候補を${modelLabel}で一括判定しています。`;
+      setLoading(true, message);
+      showProcessing(message);
+      showError("");
+      const form = new FormData();
+      form.append("file", file);
+      form.append("model", els.model.value);
+      try {
+        const res = await fetch("/api/analyze", { method: "POST", body: form });
+        const payload = await res.json();
+        if (!res.ok || payload.status !== "success") throw new Error(payload.message || "解析に失敗しました。");
+        renderPayload(payload);
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function warmFieldDictionary() {
+      try {
+        const res = await fetch("/api/preload-fields", { method: "POST" });
+        const payload = await res.json();
+        if (payload.cache?.ready) {
+          els.status.innerHTML = `<span class="pill ok">ADB標準項目辞書 読込済み</span><span class="pill blue">${payload.cache.field_count}項目</span>`;
+        } else if (payload.status === "started" || payload.status === "running") {
+          els.status.innerHTML = '<span class="pill warn">ADB標準項目辞書を事前読込中</span>';
+        }
+      } catch (err) {
+        // 事前読込は非同期の高速化処理なので、画面操作は止めない。
+      }
+    }
+
+    function qualityRecordFromForm() {
+      const record = {};
+      els.qualityForm.querySelectorAll("input, textarea").forEach((input) => {
+        record[input.name] = input.value;
+      });
+      return record;
+    }
+
+    function applyQualityPreset(name) {
+      activeQualityRunId += 1;
+      const preset = QUALITY_PRESETS[name] || QUALITY_PRESETS.mixed;
+      els.qualityForm.querySelectorAll("input, textarea").forEach((input) => {
+        input.value = preset[input.name] ?? "";
+      });
+      resetQualityHighlights();
+      els.qualityResultStatus.textContent = "未実行";
+      els.qualityAiNote.textContent = "20項目を編集して「異常検知を実行」を押すと、項目別チェックと生成AIインサイトを表示します。";
+      els.qualityActions.innerHTML = "";
+      els.qualityResults.innerHTML = '<div class="empty">検知結果はまだありません。</div>';
+      renderQualitySummary({ status_label: "未実行", issue_count: 0, critical: 0, warning: 0, info: 0 });
+    }
+
+    function resetQualityHighlights() {
+      els.qualityForm.querySelectorAll(".quality-field").forEach((field) => {
+        field.classList.remove("has-issue", "has-critical", "has-ai");
+      });
+    }
+
+    function renderQualitySummary(summary) {
+      const issueCount = summary.issue_count ?? 0;
+      const critical = summary.critical ?? 0;
+      const warning = summary.warning ?? 0;
+      const aiFindingCount = summary.ai_finding_count ?? 0;
+      const statusLabel = summary.status_label || (issueCount ? "要確認" : "異常なし");
+      els.qualitySummary.innerHTML = `
+        <div class="story-metric status"><span>状態</span><strong>${escapeHtml(statusLabel)}</strong></div>
+        <div class="story-metric"><span>検知件数</span><strong>${issueCount}</strong></div>
+        <div class="story-metric critical"><span>重大</span><strong>${critical}</strong></div>
+        <div class="story-metric warning"><span>警告</span><strong>${warning}</strong></div>
+        <div class="story-metric ai"><span>AI追加確認</span><strong>${aiFindingCount}</strong></div>
+      `;
+    }
+
+    function severityPill(severity) {
+      if (severity === "critical") return '<span class="pill bad">重大</span>';
+      if (severity === "warning") return '<span class="pill warn">警告</span>';
+      return '<span class="pill blue">注意</span>';
+    }
+
+    function renderQualityProcessing() {
+      return `
+        <section class="processing-card quality-processing" aria-live="polite" aria-busy="true">
+          <div class="processing-inner">
+            <div class="spinner"></div>
+            <p class="processing-title">異常検知を実行中</p>
+            <p class="processing-message">ルールチェックの結果と実際の項目値をLLMへ渡し、意味的に怪しい値を追加確認しています。</p>
+            <div class="loading-bar"></div>
+            <div class="quality-processing-steps" aria-hidden="true">
+              <span class="quality-processing-step">ルール検知</span>
+              <span class="quality-processing-step">LLM意味チェック</span>
+              <span class="quality-processing-step">結果を整理</span>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderQualityPayload(payload) {
+      const issues = payload.issues || [];
+      const aiFindings = payload.ai_findings || payload.ai_insight?.ai_findings || [];
+      const ai = payload.ai_insight || {};
+      const summary = payload.summary || {};
+      const aiCritical = aiFindings.filter((item) => item.severity === "critical").length;
+      const aiWarning = aiFindings.filter((item) => item.severity === "warning").length;
+      const totalCount = issues.length + aiFindings.length;
+      const criticalCount = (summary.critical ?? 0) + aiCritical;
+      const warningCount = (summary.warning ?? 0) + aiWarning;
+      renderQualitySummary({
+        ...summary,
+        issue_count: totalCount,
+        critical: criticalCount,
+        warning: warningCount,
+        ai_finding_count: aiFindings.length,
+        status_label: totalCount ? (criticalCount ? "重大あり" : "要確認") : "異常なし",
+      });
+      els.qualityResultStatus.textContent = totalCount ? `検知 ${totalCount}件` : "異常なし";
+      resetQualityHighlights();
+      for (const issue of issues) {
+        for (const fieldCode of issue.related_fields || [issue.field_code]) {
+          const field = els.qualityForm.querySelector(`.quality-field[data-field="${CSS.escape(fieldCode)}"]`);
+          if (field) {
+            field.classList.add(issue.severity === "critical" ? "has-critical" : "has-issue");
+          }
+        }
+      }
+      for (const finding of aiFindings) {
+        for (const fieldCode of finding.related_fields || [finding.field_code]) {
+          const field = els.qualityForm.querySelector(`.quality-field[data-field="${CSS.escape(fieldCode)}"]`);
+          if (field && !field.classList.contains("has-critical") && !field.classList.contains("has-issue")) {
+            field.classList.add(finding.severity === "critical" ? "has-critical" : finding.severity === "warning" ? "has-issue" : "has-ai");
+          }
+        }
+      }
+      els.qualityAiNote.innerHTML = `
+        <strong>${escapeHtml(ai.model_label || ai.model_id || "AI意味チェック")}</strong><br>
+        ${escapeHtml(ai.overall_insight || "監査インサイトはありません。")}
+        ${ai.status === "error" && ai.message ? `<br><span class="story-row-sub">AI呼び出し失敗: ${escapeHtml(ai.message)}</span>` : ""}
+        ${ai.status === "disabled" && ai.message ? `<br><span class="story-row-sub">${escapeHtml(ai.message)}</span>` : ""}
+      `;
+      const actions = Array.isArray(ai.priority_actions) ? ai.priority_actions : [];
+      els.qualityActions.innerHTML = actions.length
+        ? actions.map((action, idx) => `
+          <div class="card">
+            <div class="card-title"><span>優先対応 ${idx + 1}</span><span class="pill">${idx === 0 ? "最優先" : "確認"}</span></div>
+            <p class="snippet">${escapeHtml(action)}</p>
+          </div>
+        `).join("")
+        : "";
+      if (!issues.length && !aiFindings.length) {
+        els.qualityResults.innerHTML = '<div class="empty">重大な異常は見つかりませんでした。</div>';
+        return;
+      }
+      const ruleHtml = issues.length ? `
+        <div class="story-row-title">ルール検知</div>
+        ${issues.map((issue) => `
+          <div class="quality-issue-card ${escapeAttr(issue.severity)}">
+            <div class="story-row-main">
+              <div>
+                <p class="story-row-title">${escapeHtml(issue.issue_type)} / ${escapeHtml(issue.field_code)}</p>
+                <p class="story-row-sub">${escapeHtml(issue.message)}</p>
+              </div>
+              ${severityPill(issue.severity)}
+            </div>
+            <div class="quality-issue-meta">
+              <span class="pill">${escapeHtml(issue.method)}</span>
+              <span class="pill">現在値: ${escapeHtml(issue.current_value || "-")}</span>
+            </div>
+            <p class="snippet">${escapeHtml(issue.suggestion)}</p>
+          </div>
+        `).join("")}
+      ` : "";
+      const aiHtml = aiFindings.length ? `
+        <div class="story-row-title" style="margin-top:${issues.length ? "8px" : "0"}">AI追加確認</div>
+        ${aiFindings.map((finding) => `
+          <div class="quality-issue-card ai ${escapeAttr(finding.severity)}">
+            <div class="story-row-main">
+              <div>
+                <p class="story-row-title">${escapeHtml(finding.issue_type)} / ${escapeHtml(finding.field_code)}</p>
+                <p class="story-row-sub">${escapeHtml(finding.message)}</p>
+              </div>
+              ${severityPill(finding.severity)}
+            </div>
+            <div class="quality-issue-meta">
+              <span class="pill">${escapeHtml(finding.method || "生成AI意味チェック")}</span>
+              <span class="pill">信頼度: ${Math.round((Number(finding.confidence) || 0) * 100)}%</span>
+              <span class="pill">現在値: ${escapeHtml(finding.current_value || "-")}</span>
+            </div>
+            <p class="snippet">${escapeHtml(finding.suggestion)}</p>
+          </div>
+        `).join("")}
+      ` : "";
+      els.qualityResults.innerHTML = ruleHtml + aiHtml;
+    }
+
+    async function runQualityAudit() {
+      const runId = activeQualityRunId + 1;
+      activeQualityRunId = runId;
+      els.qualityRun.disabled = true;
+      if (els.qualityModel) els.qualityModel.disabled = true;
+      document.querySelectorAll(".quality-preset").forEach((button) => button.disabled = true);
+      els.qualityResultStatus.textContent = "監査中";
+      renderQualitySummary({ status_label: "検知中", issue_count: 0, critical: 0, warning: 0, ai_finding_count: 0, info: 0 });
+      els.qualityAiNote.textContent = "ルールチェックを実行し、実値と検知結果をLLMへ渡して追加確認候補を作成しています。";
+      els.qualityResults.innerHTML = renderQualityProcessing();
+      resetQualityHighlights();
+      try {
+        const res = await fetch("/api/quality-check", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ record: qualityRecordFromForm(), model: els.qualityModel?.value || els.model?.value || "" }),
+        });
+        const payload = await res.json();
+        if (!res.ok || payload.status !== "success") throw new Error(payload.message || "異常検知に失敗しました。");
+        if (runId !== activeQualityRunId) return;
+        renderQualityPayload(payload);
+      } catch (err) {
+        if (runId !== activeQualityRunId) return;
+        els.qualityResultStatus.textContent = "エラー";
+        els.qualityAiNote.textContent = err.message || String(err);
+        els.qualityResults.innerHTML = `<div class="empty">${escapeHtml(err.message || err)}</div>`;
+      } finally {
+        if (runId === activeQualityRunId) {
+          els.qualityRun.disabled = false;
+          if (els.qualityModel) els.qualityModel.disabled = false;
+          document.querySelectorAll(".quality-preset").forEach((button) => button.disabled = false);
+        }
+      }
+    }
+
+    function duplicateSeverityPill(severity, action) {
+      const cls = severity === "merge" ? "ok" : severity === "variant" ? "blue" : "warn";
+      return `<span class="pill ${cls}">${escapeHtml(action || "-")}</span>`;
+    }
+
+    function renderDuplicateSummary(summary = {}) {
+      const reviewCount = (summary.merge_count || 0) + (summary.review_count || 0);
+      els.duplicateSummary.innerHTML = `
+        <div class="story-metric"><span>対象商品</span><strong>${escapeHtml(summary.product_count != null ? `${summary.product_count}件` : "-")}</strong></div>
+        <div class="story-metric"><span>比較した組み合わせ</span><strong>${escapeHtml(summary.compared_pair_count != null ? `${summary.compared_pair_count}通り` : "-")}</strong></div>
+        <div class="story-metric"><span>見つかった候補</span><strong>${escapeHtml(summary.candidate_group_count != null ? `${summary.candidate_group_count}件` : "-")}</strong></div>
+        <div class="story-metric"><span>確認する候補</span><strong>${escapeHtml(summary.candidate_group_count != null ? `${reviewCount}件` : "-")}</strong></div>
+      `;
+      if (els.duplicateEngine && summary.engine) {
+        const vectorLabel = summary.vector_model === "cohere.embed-v4.0" ? "Cohere Embed v4" : summary.vector_model || "Vector";
+        const analysisLabel = summary.analysis_model || "Grok 4.3";
+        els.duplicateEngine.textContent = summary.vector_source === "oci"
+          ? `${vectorLabel} + ${analysisLabel}`
+          : `${summary.compared_pair_count || "-"}ペア比較`;
+      }
+    }
+
+    function duplicateGroupClass(index) {
+      return `group-${index % 6}`;
+    }
+
+    function duplicateProductsById(products = []) {
+      return Object.fromEntries(products.map((product) => [product.product_id, product]));
+    }
+
+    function duplicateGroupByProduct(groups = []) {
+      const map = {};
+      groups.forEach((group, index) => {
+        (group.product_ids || []).forEach((productId) => {
+          map[productId] = { group, index };
+        });
+      });
+      return map;
+    }
+
+    function renderDuplicateProducts(products = [], groups = []) {
+      els.duplicateProductCount.textContent = `${products.length}件`;
+      if (!products.length) {
+        els.duplicateProducts.innerHTML = '<div class="empty">商品マスタのサンプルを読み込めませんでした。</div>';
+        return;
+      }
+      const groupMap = duplicateGroupByProduct(groups);
+      els.duplicateProducts.innerHTML = `
+        <table class="duplicate-table">
+          <thead>
+            <tr>
+              <th>商品</th>
+              <th>JAN</th>
+              <th>SKU / 型番</th>
+              <th>メーカー</th>
+              <th>カテゴリ</th>
+              <th>サイズ / 色</th>
+              <th>価格</th>
+              <th>判定</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${products.map((product) => {
+              const hit = groupMap[product.product_id];
+              const group = hit?.group;
+              const selected = group && group.group_id === activeDuplicateGroupId;
+              return `
+                <tr class="duplicate-row ${hit ? `detected ${duplicateGroupClass(hit.index)}` : ""} ${selected ? "selected" : ""}" data-group-id="${escapeAttr(group?.group_id || "")}">
+                  <td class="duplicate-cell-name">
+                    ${escapeHtml(product.product_name || "-")}
+                    <span class="duplicate-cell-sub">${escapeHtml(product.product_id || "-")}</span>
+                  </td>
+                  <td class="duplicate-mono">${escapeHtml(product.jan_code || "-")}</td>
+                  <td class="duplicate-mono">${escapeHtml(product.sku || "-")}</td>
+                  <td>${escapeHtml(product.maker || "-")}</td>
+                  <td>${escapeHtml(product.product_category || "-")}</td>
+                  <td>${escapeHtml([product.size, product.color].filter(Boolean).join(" / ") || "-")}</td>
+                  <td class="duplicate-mono">¥${escapeHtml(Number(product.price || 0).toLocaleString("ja-JP"))}</td>
+                  <td>${group ? duplicateSeverityPill(group.severity, group.action) : '<span class="pill">対象外</span>'}</td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      `;
+      els.duplicateProducts.querySelectorAll(".duplicate-row.detected").forEach((row) => {
+        row.addEventListener("click", () => {
+          activeDuplicateGroupId = row.dataset.groupId;
+          renderDuplicateProducts(duplicatePayload?.products || [], duplicatePayload?.groups || []);
+          renderDuplicateDetail(duplicatePayload);
+        });
+      });
+    }
+
+    function renderDuplicatePair(pair, productsById, groupClass) {
+      const left = productsById[pair.left] || {};
+      const right = productsById[pair.right] || {};
+      const scorePercent = Math.round(Number(pair.vector_score || 0) * 100);
+      const reasons = [...(pair.reasons || []), ...(pair.blockers || []).map((item) => `差分確認: ${item}`)];
+      const highlights = Array.isArray(pair.semantic_highlights) ? pair.semantic_highlights : [];
+      return `
+        <div class="duplicate-pair-card ${escapeAttr(groupClass)}">
+          <div class="story-row-main">
+            <div>
+              <p class="story-row-title">${escapeHtml(left.product_name || pair.left)} ↔ ${escapeHtml(right.product_name || pair.right)}</p>
+              <p class="story-row-sub">${escapeHtml(left.product_id || pair.left)} / ${escapeHtml(right.product_id || pair.right)}</p>
+            </div>
+            ${duplicateSeverityPill(pair.severity, pair.action)}
+          </div>
+          <div class="duplicate-score">
+            <strong>${scorePercent}%</strong>
+            <div class="duplicate-score-bar"><span style="width:${Math.max(0, Math.min(100, scorePercent))}%"></span></div>
+          </div>
+          ${pair.llm_summary ? `<div class="ai-note" style="margin-top:10px">${escapeHtml(pair.llm_summary)}</div>` : ""}
+          ${pair.analysis_status && pair.analysis_status !== "success" && pair.analysis_message ? `<p class="story-row-sub" style="margin-top:6px">分析補足: ${escapeHtml(pair.analysis_message)}</p>` : ""}
+          ${highlights.length ? `
+            <div class="duplicate-match-grid">
+              ${highlights.map((item) => `
+                <div class="duplicate-match-row">
+                  <div class="duplicate-match-field">${escapeHtml(item.field || "近い項目")}</div>
+                  <div class="duplicate-match-values">
+                    <span>${escapeHtml(item.left_value || "-")}</span>
+                    <span>${escapeHtml(item.right_value || "-")}</span>
+                    <div class="duplicate-match-reason">${escapeHtml(item.reason || "")}</div>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          ` : ""}
+          <ul class="duplicate-reason-list">
+            ${reasons.map((reason) => `<li>${escapeHtml(reason)}</li>`).join("")}
+          </ul>
+        </div>
+      `;
+    }
+
+    function renderDuplicateDetail(payload) {
+      const groups = payload?.groups || [];
+      const products = payload?.products || [];
+      const productsById = duplicateProductsById(products);
+      if (!groups.length) {
+        els.duplicateDetail.innerHTML = '<div class="empty">まだ重複候補はありません。ベクトル重複スキャンを実行してください。</div>';
+        return;
+      }
+      if (!activeDuplicateGroupId) {
+        els.duplicateDetail.innerHTML = `
+          <div class="ai-note">
+            ${groups.length}件の候補を見つけました。左の一覧で色が付いた行をクリックすると、その候補だけをここに表示します。
+          </div>
+        `;
+        return;
+      }
+      const activeGroup = groups.find((group) => group.group_id === activeDuplicateGroupId) || groups[0];
+      const activeGroupIndex = Math.max(0, groups.findIndex((group) => group.group_id === activeGroup.group_id));
+      const activeGroupClass = duplicateGroupClass(activeGroupIndex);
+      els.duplicateDetail.innerHTML = `
+        <div class="duplicate-group-card ${escapeAttr(activeGroupClass)} active">
+          <div class="story-row-main">
+            <div>
+              <p class="story-row-title">${escapeHtml(activeGroup.summary || "-")}</p>
+              <p class="story-row-sub">候補 ${escapeHtml(activeGroup.group_id)} / 類似度 ${Math.round(Number(activeGroup.max_vector_score || 0) * 100)}%</p>
+            </div>
+            ${duplicateSeverityPill(activeGroup.severity, activeGroup.action)}
+          </div>
+          <div class="duplicate-products-mini">
+            ${(activeGroup.product_ids || []).map((productId) => `<span class="pill ${escapeAttr(activeGroupClass)}">${escapeHtml(productId)}</span>`).join("")}
+          </div>
+        </div>
+        <div class="ai-note duplicate-context-note ${escapeAttr(activeGroupClass)}">
+          ${escapeHtml(activeGroup.action)}: JANやSKUの完全一致では拾いにくい商品を、説明文・仕様・カテゴリの意味的な近さで抽出しています。完全一致ルールの補完として見せる想定です。
+        </div>
+        ${(activeGroup.pairs || []).map((pair) => renderDuplicatePair(pair, productsById, activeGroupClass)).join("")}
+      `;
+    }
+
+    function renderDuplicateProcessing() {
+      return `
+        <section class="processing-card" aria-live="polite" aria-busy="true">
+          <div class="processing-inner">
+            <div class="spinner"></div>
+            <p class="processing-title">ベクトル重複スキャンを実行中</p>
+            <p class="processing-message">Cohere Embed v4で30件の商品をベクトル化し、候補ペアをGrok 4.3で分析しています。</p>
+            <div class="loading-bar"></div>
+          </div>
+        </section>
+      `;
+    }
+
+    async function loadDuplicateProducts() {
+      if (duplicatePayload) return;
+      els.duplicateStatus.textContent = "読込中";
+      try {
+        const res = await fetch("/api/duplicate-products/sample");
+        const payload = await res.json();
+        if (!res.ok || payload.status !== "success") throw new Error(payload.message || "サンプル読込に失敗しました。");
+        duplicatePayload = payload;
+        renderDuplicateSummary(payload.summary);
+        renderDuplicateProducts(payload.products || [], payload.groups || []);
+        renderDuplicateDetail(payload);
+        els.duplicateStatus.textContent = "未実行";
+      } catch (err) {
+        els.duplicateStatus.textContent = "エラー";
+        els.duplicateDetail.innerHTML = `<div class="empty">${escapeHtml(err.message || err)}</div>`;
+      }
+    }
+
+    async function runDuplicateScan() {
+      els.duplicateRun.disabled = true;
+      els.duplicateStatus.textContent = "スキャン中";
+      els.duplicateDetail.innerHTML = renderDuplicateProcessing();
+      const startedAt = performance.now();
+      try {
+        const res = await fetch("/api/duplicate-products/scan", { method: "POST" });
+        const payload = await res.json();
+        if (!res.ok || payload.status !== "success") throw new Error(payload.message || "重複スキャンに失敗しました。");
+        const remainingMs = 950 - (performance.now() - startedAt);
+        if (remainingMs > 0) await new Promise((resolve) => setTimeout(resolve, remainingMs));
+        duplicatePayload = payload;
+        activeDuplicateGroupId = null;
+        renderDuplicateSummary(payload.summary);
+        renderDuplicateProducts(payload.products || [], payload.groups || []);
+        renderDuplicateDetail(payload);
+        els.duplicateStatus.textContent = `${payload.summary?.candidate_group_count || 0}件検出`;
+      } catch (err) {
+        els.duplicateStatus.textContent = "エラー";
+        els.duplicateDetail.innerHTML = `
+          <div class="empty">
+            OCI接続エラーのため、重複候補を表示できませんでした。<br>
+            ${escapeHtml(err.message || err)}
+          </div>
+        `;
+      } finally {
+        els.duplicateRun.disabled = false;
+      }
+    }
+
+    function switchDemo(name) {
+      const meta = DEMO_META[name] || DEMO_META.jan;
+      els.appTitle.textContent = meta.title;
+      els.appLead.textContent = meta.lead;
+      document.title = `${meta.title} | 商品マスタAIデモ`;
+      const jan = name === "jan";
+      const mapping = name === "mapping";
+      els.mappingView.classList.toggle("hidden", jan);
+      els.mappingView.classList.toggle("hidden", !mapping);
+      els.janView.classList.toggle("hidden", !jan);
+      els.futureView.classList.toggle("hidden", jan || mapping);
+      if (!jan && !mapping) {
+        els.qualityStory.classList.toggle("hidden", name !== "quality");
+        els.duplicateStory.classList.toggle("hidden", name !== "duplicate");
+      }
+      els.demoButtons.forEach((button) => {
+        button.classList.toggle("active", button.dataset.demo === name);
+      });
+      if (name === "duplicate") {
+        loadDuplicateProducts();
+      }
+      closeMenu();
+    }
+
+    function openMenu() {
+      document.body.classList.add("menu-open");
+      els.menuToggle.setAttribute("aria-expanded", "true");
+    }
+
+    function closeMenu() {
+      document.body.classList.remove("menu-open");
+      els.menuToggle.setAttribute("aria-expanded", "false");
+    }
+
+    function toggleMenu() {
+      if (document.body.classList.contains("menu-open")) {
+        closeMenu();
+      } else {
+        openMenu();
+      }
+    }
+
+    function updateJanPresetState() {
+      const jan = els.janInput.value.trim();
+      document.querySelectorAll(".preset-button").forEach((button) => {
+        button.classList.toggle("active", button.dataset.jan === jan);
+      });
+    }
+
+    function setJanProgress(title, detail, states, mode = "active") {
+      els.janProgress.classList.remove("hidden");
+      els.janProgressTitle.textContent = title;
+      els.janProgressDetail.textContent = detail;
+      els.janProgressSpinner.className = mode === "done" ? "spinner done" : "spinner";
+      els.janProgressSteps.innerHTML = ["input", "web", "render", "ai"].map((key) => {
+        const state = states[key] || "pending";
+        return `<div class="progress-step ${escapeAttr(state)}">
+          <strong>${escapeHtml(JAN_STEP_LABELS[key])}</strong>
+          <span>${escapeHtml(JAN_STEP_TEXT[key][state] || JAN_STEP_TEXT[key].pending)}</span>
+        </div>`;
+      }).join("");
+    }
+
+    async function runJanEnrichment() {
+      const jan = els.janInput.value.trim();
+      if (!jan) return;
+      const runId = Date.now();
+      activeJanRunId = runId;
+      updateJanPresetState();
+      els.janRun.disabled = true;
+      els.janMessage.classList.add("hidden");
+      els.janResult.classList.add("hidden");
+      setJanProgress(
+        "入力を確認中",
+        "JANコードを正規化し、検索できる形式か確認しています。",
+        { input: "active", web: "pending", render: "pending", ai: "pending" }
+      );
+      try {
+        setJanProgress(
+          "Web検索中",
+          "楽天市場・Yahoo!ショッピング・Amazon.co.jpの公開検索ページから商品名・画像・根拠URLを取得しています。",
+          { input: "done", web: "active", render: "pending", ai: "pending" }
+        );
+        const searchRes = await fetch(`/api/product-search/search?jan=${encodeURIComponent(jan)}`);
+        const payload = await searchRes.json();
+        if (!searchRes.ok) throw new Error(payload.error || "Web検索に失敗しました。");
+        if (runId !== activeJanRunId) return;
+        payload.ai_enrichment = {
+          status: "pending",
+          message: "Web候補をもとに、説明文・仕様・カテゴリ候補をAIで整理しています。",
+        };
+        payload.genai_used = false;
+        lastJanPayload = payload;
+
+        setJanProgress(
+          "Web候補を表示中",
+          "取得できた商品候補を画面に反映しています。AI整理結果は後から更新します。",
+          { input: "done", web: "done", render: "active", ai: "pending" }
+        );
+        renderJanPayload(payload);
+        activateJanTab("candidates");
+        setJanProgress(
+          "AI整理中",
+          `Web候補 ${payload.candidates?.length || 0} 件を先に表示しました。OCI Generative AIでサマリを作成しています。`,
+          { input: "done", web: "done", render: "done", ai: "active" }
+        );
+
+        const aiRes = await fetch("/api/product-search/ai-enrich", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            jan: payload.jan,
+            product: payload.product,
+            candidates: payload.candidates || [],
+            web_evidence: payload.web_evidence || [],
+          }),
+        });
+        const aiPayload = await aiRes.json();
+        if (!aiRes.ok) throw new Error(aiPayload.error || "AI整理に失敗しました。");
+        if (runId !== activeJanRunId) return;
+
+        lastJanPayload.ai_enrichment = aiPayload.ai_enrichment || {};
+        lastJanPayload.genai_used = lastJanPayload.ai_enrichment.status === "ok";
+        if (aiPayload.product_patch && lastJanPayload.product) {
+          Object.assign(lastJanPayload.product, aiPayload.product_patch);
+        }
+        if (aiPayload.source_status) {
+          lastJanPayload.source_status = [...(lastJanPayload.source_status || []), ...aiPayload.source_status];
+        }
+        renderJanPayload(lastJanPayload);
+        setJanProgress(
+          "完了",
+          "Web候補の表示とAI整理結果の作成が完了しました。",
+          { input: "done", web: "done", render: "done", ai: lastJanPayload.genai_used ? "done" : "error" },
+          lastJanPayload.genai_used ? "done" : "active"
+        );
+      } catch (err) {
+        if (runId !== activeJanRunId) return;
+        if (lastJanPayload) {
+          lastJanPayload.ai_enrichment = { status: "error", error: String(err) };
+          renderJanPayload(lastJanPayload);
+        } else {
+          els.janMessage.textContent = `エラー: ${err}`;
+          els.janMessage.classList.remove("hidden");
+        }
+        setJanProgress(
+          "処理でエラー",
+          String(err),
+          { input: "done", web: lastJanPayload ? "done" : "error", render: lastJanPayload ? "done" : "pending", ai: "error" }
+        );
+      } finally {
+        if (runId === activeJanRunId) els.janRun.disabled = false;
+      }
+    }
+
+    function activateJanTab(name) {
+      document.querySelectorAll(".jan-tab").forEach((button) => {
+        button.classList.toggle("active", button.dataset.tab === name);
+      });
+      document.querySelectorAll(".tabpane").forEach((pane) => {
+        pane.classList.toggle("hidden", pane.id !== `tab-${name}`);
+      });
+    }
+
+    function renderJanPayload(payload) {
+      const product = payload.product || {};
+      els.janMessage.classList.add("hidden");
+      els.janResult.classList.remove("hidden");
+
+      const image = document.getElementById("product-image");
+      image.innerHTML = product.image_url
+        ? `<img alt="商品画像候補" src="${escapeAttr(product.image_url)}">`
+        : "画像候補なし";
+      document.getElementById("product-name").textContent = product.name || "商品名候補なし";
+      const confidence = Math.max(0, Math.min(100, Math.round(product.confidence || 0)));
+      document.getElementById("confidence-text").textContent = `${confidence}%`;
+      document.getElementById("confidence-bar").style.width = `${confidence}%`;
+      document.getElementById("meta-jan").textContent = product.jan || payload.jan || "-";
+      document.getElementById("meta-maker").textContent = product.maker || "-";
+      document.getElementById("meta-category").textContent = product.category || "-";
+      document.getElementById("meta-source").textContent = product.source || "-";
+      document.getElementById("meta-url").innerHTML = product.url
+        ? `<a href="${escapeAttr(product.url)}" target="_blank" rel="noreferrer">${escapeHtml(product.url)}</a>`
+        : "-";
+
+      document.getElementById("tab-candidates").innerHTML = renderJanCandidates(payload.candidates || []);
+      document.getElementById("tab-ai").innerHTML = renderJanAi(payload.ai_enrichment || {});
+      document.getElementById("tab-evidence").innerHTML = renderJanEvidence(payload.web_evidence || []);
+      document.getElementById("tab-json").innerHTML = `<pre class="card mono">${escapeHtml(JSON.stringify(payload, null, 2))}</pre>`;
+    }
+
+    function renderJanCandidates(candidates) {
+      if (!candidates.length) return `<div class="empty">実検索で商品候補を取得できませんでした。JANを変えて再検索してください。</div>`;
+      return `<div class="cards">${candidates.map((c) => `
+        <div class="card">
+          <div class="candidate-row">
+            <div class="candidate-thumb">${c.image_url ? `<img alt="" src="${escapeAttr(c.image_url)}">` : "No image"}</div>
+            <div>
+              <div class="card-title candidate-card-title">
+                <span>${escapeHtml(c.name || "-")}</span>
+                <span class="pill candidate-confidence">${Math.round(c.confidence || 0)}%</span>
+              </div>
+              <p class="snippet">${escapeHtml(c.description || "説明候補なし")}</p>
+              <dl class="meta">
+                <dt>ソース</dt><dd>${escapeHtml(c.source || "-")}</dd>
+                <dt>カテゴリ</dt><dd>${escapeHtml(c.category || "-")}</dd>
+                <dt>画像</dt><dd>${c.image_url ? `<a href="${escapeAttr(c.image_url)}" target="_blank" rel="noreferrer">画像URL</a>` : "-"}</dd>
+                <dt>URL</dt><dd>${c.url ? `<a href="${escapeAttr(c.url)}" target="_blank" rel="noreferrer">${escapeHtml(c.url)}</a>` : "-"}</dd>
+              </dl>
+            </div>
+          </div>
+        </div>`).join("")}</div>`;
+    }
+
+    function renderJanEvidence(items) {
+      if (!items.length) return `<div class="empty">根拠URLはまだありません。商品候補が取得できると、参照元の公開ページを表示します。</div>`;
+      return `<div class="cards">${items.map((e) => `
+        <div class="card">
+          <div class="card-title">
+            <span>${escapeHtml(e.title || "-")}</span>
+            <span class="pill">${escapeHtml(e.source || "web")}</span>
+          </div>
+          <p class="snippet">${escapeHtml(e.snippet || "")}</p>
+          ${e.url ? `<a href="${escapeAttr(e.url)}" target="_blank" rel="noreferrer">${escapeHtml(e.url)}</a>` : ""}
+        </div>`).join("")}</div>`;
+    }
+
+    function renderJanAi(ai) {
+      if (ai && ai.status === "pending") return `<div class="empty">${escapeHtml(ai.message || "AIで説明文・仕様・カテゴリ候補を整理しています。")}</div>`;
+      if (!ai || ai.status === "skipped") return `<div class="empty">${escapeHtml(ai.message || "Web候補が取得できた場合にAI整理結果を表示します。")}</div>`;
+      if (ai.status === "error") return `<div class="empty">AI整理に失敗しました。${escapeHtml(ai.error || "")}</div>`;
+      const result = ai.result || {};
+      const specs = result.specifications || {};
+      const categories = result.category_candidates || [];
+      const evidence = result.evidence || [];
+      return `
+        <div class="cards">
+          <div class="card">
+            <div class="card-title">
+              <span>${escapeHtml(result.identified_product || "商品特定候補")}</span>
+              <span class="pill">${Math.round(Number(result.confidence || 0) * 100)}%</span>
+            </div>
+            <dl class="meta">
+              <dt>メーカー</dt><dd>${escapeHtml(result.maker || "-")}</dd>
+              <dt>型番</dt><dd>${escapeHtml(result.model_number || "-")}</dd>
+              <dt>JAN</dt><dd class="mono">${escapeHtml(result.jan_code || "-")}</dd>
+              <dt>根拠理由</dt><dd>${escapeHtml(result.reason || "-")}</dd>
+            </dl>
+          </div>
+          <div class="card">
+            <div class="card-title"><span>説明文候補</span><span class="pill">AI</span></div>
+            <p class="snippet">${escapeHtml(result.description_candidate || "説明文候補なし")}</p>
+          </div>
+          <div class="card">
+            <div class="card-title"><span>仕様候補</span><span class="pill">${Object.keys(specs).length}項目</span></div>
+            ${renderJanKeyValues(specs)}
+          </div>
+          <div class="card">
+            <div class="card-title"><span>カテゴリ候補</span><span class="pill">Top ${categories.length}</span></div>
+            ${categories.length ? categories.map((c) => `
+              <p class="snippet"><strong>${escapeHtml(c.category || "-")}</strong> ${Math.round(Number(c.confidence || 0) * 100)}%<br>${escapeHtml(c.reason || "")}</p>
+            `).join("") : `<p class="snippet">カテゴリ候補なし</p>`}
+          </div>
+          <div class="card">
+            <div class="card-title"><span>根拠URL</span><span class="pill">${evidence.length}</span></div>
+            ${evidence.length ? evidence.map((e) => `
+              <p class="snippet">${escapeHtml(e.source || "source")}:
+                <a href="${escapeAttr(e.url || "#")}" target="_blank" rel="noreferrer">${escapeHtml(e.url || "-")}</a>
+              </p>
+            `).join("") : `<p class="snippet">根拠URLなし</p>`}
+          </div>
+        </div>`;
+    }
+
+    function renderJanKeyValues(values) {
+      const entries = Object.entries(values || {});
+      if (!entries.length) return `<p class="snippet">仕様候補なし</p>`;
+      return `<dl class="meta">${entries.map(([key, value]) => `
+        <dt>${escapeHtml(key)}</dt><dd>${escapeHtml(value)}</dd>
+      `).join("")}</dl>`;
+    }
+
+    els.demoButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        const demo = button.dataset.demo || "jan";
+        window.location.href = DEMO_URLS[demo] || "/";
+      });
+    });
+    document.querySelectorAll(".quality-preset").forEach((button) => {
+      button.addEventListener("click", () => applyQualityPreset(button.dataset.preset));
+    });
+    els.qualityRules.addEventListener("click", openQualityRulesModal);
+    els.qualityRun.addEventListener("click", runQualityAudit);
+    els.duplicateRun.addEventListener("click", runDuplicateScan);
+    els.menuToggle.addEventListener("click", toggleMenu);
+    els.menuBackdrop.addEventListener("click", closeMenu);
+    document.querySelectorAll(".preset-button").forEach((button) => {
+      button.addEventListener("click", () => {
+        els.janInput.value = button.dataset.jan || "";
+        updateJanPresetState();
+      });
+    });
+    document.querySelectorAll(".jan-tab").forEach((button) => {
+      button.addEventListener("click", () => activateJanTab(button.dataset.tab));
+    });
+    els.janRun.addEventListener("click", runJanEnrichment);
+    els.janInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") runJanEnrichment();
+    });
+    els.janInput.addEventListener("input", updateJanPresetState);
+    els.fields.addEventListener("click", openFieldsModal);
+    els.fieldsModalClose.addEventListener("click", closeFieldsModal);
+    els.fieldsModal.addEventListener("click", (event) => {
+      if (event.target === els.fieldsModal) closeFieldsModal();
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        closeFieldsModal();
+        closeMenu();
+      }
+    });
+    els.file.addEventListener("click", () => {
+      els.file.value = "";
+    });
+    els.file.addEventListener("change", (event) => uploadFile(event.target.files[0]));
+    switchDemo(INITIAL_DEMO);
+    warmFieldDictionary();
+  </script>
+</body>
+</html>

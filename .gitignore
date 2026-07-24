@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.so
+.pytest_cache/
+.mypy_cache/
+venv/
+.venv/
+
+# Local configuration and credentials
+config.env
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.sso
+.oci/
+Wallet_*/
+
+# Runtime output and editor files
+*.log
+.DS_Store
+.idea/
+.vscode/

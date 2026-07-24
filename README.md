@@ -1,0 +1,148 @@
+# Product Master AI Demo
+
+JANコードを使った公開情報検索・OCI Generative AIによる商品情報補完、仕入先データの標準項目マッピング、品質検査、重複候補検出をまとめたFlaskデモです。
+
+このリポジトリには認証情報を含めません。OCI API秘密鍵、ADB Wallet、ADBパスワードは各VMにだけ配置し、`config.env` に設定します。
+
+## 構成
+
+- `product_master_ai_demo.py`: Flaskアプリケーション
+- `templates/`: 画面テンプレート
+- `requirements.txt`: Python依存ライブラリ
+- `config.env.example`: VM固有の設定テンプレート
+
+## Oracle Linux VMへの導入
+
+```bash
+sudo dnf install -y python3 python3-pip
+mkdir -p ~/product-master-ai-demo
+cd ~/product-master-ai-demo
+git clone https://github.com/masa-ishikawa/product-master-ai-demo.git .
+python3 -m venv venv
+source venv/bin/activate
+python3 -m pip install --upgrade pip
+python3 -m pip install -r requirements.txt
+```
+
+`python3 -m venv` が利用できない場合は、利用可能なPython 3.9以降とvenvパッケージをインストールしてください。
+
+## 設定
+
+設定テンプレートを複製します。`config.env` は `.gitignore` によりGit管理されません。
+
+```bash
+cp config.env.example config.env
+chmod 600 config.env
+vi config.env
+```
+
+最低限、以下を設定してください。
+
+```text
+OCI_COMPARTMENT_ID=<GenAIを利用するコンパートメントOCID>
+OCI_AUTH_TYPE=API_KEY
+OCI_CONFIG_FILE=~/.oci/config
+OCI_CONFIG_PROFILE=DEFAULT
+```
+
+API Key認証では、OCI設定ファイルと秘密鍵を実行ユーザーのホーム配下に置きます。
+
+```text
+~/.oci/config
+~/.oci/<API秘密鍵ファイル>
+```
+
+`~/.oci/config` の `key_file` は、上記の秘密鍵を指すようにします。秘密鍵・OCI設定ファイルをリポジトリへ追加してはいけません。
+
+Compute VMのインスタンス・プリンシパルを使う場合は、`config.env` の認証設定を次に変更します。API秘密鍵と `~/.oci/config` は不要です。
+
+```text
+OCI_AUTH_TYPE=INSTANCE_PRINCIPAL
+```
+
+VMを含むDynamic Groupへ、対象コンパートメントのGenAI利用権限を付与してください。
+
+```text
+Allow dynamic-group <dynamic-group-name> to use generative-ai-chat in compartment <compartment-name>
+Allow dynamic-group <dynamic-group-name> to use generative-ai-text-embedding in compartment <compartment-name>
+```
+
+## ADB標準項目辞書（任意）
+
+仕入先データマッピングは、ADB接続が未設定または失敗した場合も、アプリ内のローカル辞書で動作します。ADBの `product_master_field_dict` テーブルを使う場合のみ、以下を行います。
+
+1. ADB WalletをVMの指定パスに展開します。例: `~/product-master-ai-demo/Wallet_SEZ0VDU90UAGHSE2/`
+2. `config.env` の `PRODUCT_MAPPING_ADB_*` を設定します。
+3. Walletと設定ファイルの権限を限定します。
+
+```bash
+chmod 700 ~/product-master-ai-demo/Wallet_SEZ0VDU90UAGHSE2
+chmod 600 ~/product-master-ai-demo/Wallet_SEZ0VDU90UAGHSE2/*
+chmod 600 config.env
+```
+
+ADB接続確認:
+
+```bash
+set -a
+source config.env
+set +a
+python3 -c "import product_master_ai_demo as p; c=p.get_db(); cur=c.cursor(); cur.execute('SELECT 1 FROM dual'); print(cur.fetchone()); cur.close(); c.close()"
+```
+
+## 起動
+
+```bash
+cd ~/product-master-ai-demo
+source venv/bin/activate
+set -a
+source config.env
+set +a
+python3 product_master_ai_demo.py
+```
+
+起動後は `http://<VMのPublic IP>:5011/` を開きます。JAN `4549995677539` で動作確認できます。
+
+```bash
+curl -sG --data-urlencode 'jan=4549995677539' \
+  http://localhost:5011/api/product-search/enrich | python3 -m json.tool
+```
+
+## ネットワーク設定
+
+VMのOSファイアウォールでTCP 5011を許可します。
+
+```bash
+sudo firewall-cmd --zone=public --permanent --add-port=5011/tcp
+sudo firewall-cmd --reload
+sudo firewall-cmd --list-ports
+```
+
+OCIのVCN Security ListまたはNSGにも、TCP/5011への受信ルールを追加してください。検証時は送信元を自分のグローバルIPに限定することを推奨します。
+
+待受確認:
+
+```bash
+sudo ss -lntp | grep 5011
+```
+
+`0.0.0.0:5011` が表示されれば、外部からの接続を受け付ける状態です。
+
+## 確認とトラブルシューティング
+
+ADB標準項目辞書の実際のデータソースを確認します。
+
+```bash
+curl -s http://localhost:5011/api/fields | python3 -m json.tool
+```
+
+- `dictionary.source` が `adb`: ADBの辞書テーブルを使用中
+- `dictionary.source` が `local_fallback`: ローカル辞書を使用中
+
+GenAI補完のエラーは、JAN補完APIの `ai_enrichment.error` に返されます。OCI設定、Dynamic Group/IAMポリシー、コンパートメントOCID、モデルとリージョンを確認してください。
+
+## セキュリティ上の注意
+
+- `config.env`、`~/.oci/`、秘密鍵、ADB Walletはコミットしないでください。
+- 公開IPでの検証後は、Security List/NSGの送信元CIDRを必要なIPに絞ってください。
+- 本番用途ではFlask開発サーバーではなく、Gunicornとリバースプロキシを使用してください。

@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ADB標準項目辞書</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f7f8;
+      --panel: #ffffff;
+      --ink: #1d252c;
+      --muted: #65717d;
+      --line: #d8dee4;
+      --accent: #c74634;
+      --blue: #215d96;
+      --shadow: 0 14px 32px rgba(25, 32, 38, .10);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing: 0;
+    }
+    header {
+      background: #1f2a33;
+      color: #fff;
+      border-bottom: 4px solid var(--accent);
+    }
+    .header-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 18px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+    h1 {
+      margin: 0 0 4px;
+      font-size: 21px;
+      line-height: 1.25;
+    }
+    .lead {
+      margin: 0;
+      color: rgba(255,255,255,.78);
+      font-size: 12px;
+    }
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 16px 22px 28px;
+    }
+    button {
+      min-height: 34px;
+      border: 1px solid rgba(255,255,255,.28);
+      border-radius: 6px;
+      padding: 0 12px;
+      background: rgba(255,255,255,.12);
+      color: #fff;
+      font-weight: 750;
+      cursor: pointer;
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .panel-head {
+      min-height: 48px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: #fbfcfd;
+    }
+    .pill {
+      border-radius: 999px;
+      padding: 5px 9px;
+      background: #e3edf7;
+      color: var(--blue);
+      font-weight: 750;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .body { padding: 12px; }
+    .table-wrap {
+      width: 100%;
+      max-height: calc(100vh - 150px);
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #fff;
+    }
+    table {
+      min-width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    th, td {
+      border-bottom: 1px solid #e8edf1;
+      padding: 8px 9px;
+      text-align: left;
+      vertical-align: top;
+      white-space: nowrap;
+    }
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: #f1f4f6;
+      color: #43505b;
+      font-size: 11px;
+    }
+    td.wrap {
+      white-space: normal;
+      min-width: 280px;
+      max-width: 460px;
+      line-height: 1.45;
+    }
+    .code {
+      color: var(--blue);
+      font-weight: 850;
+    }
+    .empty {
+      padding: 28px;
+      text-align: center;
+      color: var(--muted);
+      border: 1px dashed var(--line);
+      border-radius: 8px;
+      background: #fbfcfd;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div>
+        <h1>ADB標準項目辞書</h1>
+        <p class="lead">ADBに登録されている標準商品項目20件の概要です。</p>
+      </div>
+      <button onclick="window.close()">閉じる</button>
+    </div>
+  </header>
+  <main>
+    <section class="panel">
+      <div class="panel-head">
+        <strong>標準商品項目</strong>
+        <span class="pill" id="meta">読込中</span>
+      </div>
+      <div class="body" id="body">
+        <div class="empty">ADBから標準項目辞書を読み込んでいます。</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function render(fields, dict) {
+      document.getElementById("meta").textContent = `${fields.length}項目`;
+      const rows = fields.map((field) => `
+        <tr>
+          <td>${escapeHtml(field.display_order)}</td>
+          <td class="code">${escapeHtml(field.field_code)}</td>
+          <td><strong>${escapeHtml(field.japanese_name)}</strong></td>
+          <td class="wrap">${escapeHtml(field.description)}</td>
+          <td>${escapeHtml(field.data_type)}</td>
+          <td class="wrap">${escapeHtml((field.synonyms || []).slice(0, 8).join(" / "))}</td>
+        </tr>
+      `).join("");
+      document.getElementById("body").innerHTML = `
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>順</th>
+                <th>項目コード</th>
+                <th>日本語項目名</th>
+                <th>説明</th>
+                <th>型</th>
+                <th>同義語例</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    async function load() {
+      try {
+        const statusRes = await fetch("/api/field-cache-status");
+        const statusPayload = await statusRes.json();
+        if (statusPayload.cache?.ready) {
+          document.getElementById("meta").textContent = `${statusPayload.cache.field_count}項目 / キャッシュ済み`;
+        } else if (statusPayload.cache?.preload?.running) {
+          document.getElementById("meta").textContent = "事前読込中";
+        }
+        const res = await fetch("/api/fields");
+        const payload = await res.json();
+        if (!res.ok || payload.status !== "success") throw new Error(payload.message || "読込に失敗しました。");
+        render(payload.fields || [], payload.dictionary || {});
+      } catch (err) {
+        document.getElementById("meta").textContent = "エラー";
+        document.getElementById("body").innerHTML = `<div class="empty">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    load();
+  </script>
+</body>
+</html>
